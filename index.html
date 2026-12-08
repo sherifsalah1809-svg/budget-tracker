@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>Personal Budget Tracker 2027</title>
+<meta name="author" content="Sherif Salah">
+<meta name="claude:search" content="A personal monthly budget tracker web app covering December 2026 through September 2027. Lets you enter salary and other income plus expenses across common categories (housing, utilities, groceries, transport, health, entertainment, debt, savings and more) for each month, then shows totals, net balance and savings rate. Resembles a personal finance dashboard or household budget spreadsheet.">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root{
+    --bg:#f5f7fa; --panel:#ffffff; --text:#1c2733; --muted:#64748b;
+    --border:#e2e8f0; --accent:#2563eb; --accent-soft:#dbeafe;
+    --income:#16a34a; --income-soft:#dcfce7;
+    --expense:#dc2626; --expense-soft:#fee2e2;
+    --radius:12px;
+  }
+  /* Always light, regardless of the device's system theme. */
+  *{box-sizing:border-box;}
+  html{color-scheme:light;}
+  body{margin:0;padding-top:50px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  body[dir="rtl"]{font-family:"Segoe UI",Tahoma,Arial,-apple-system,BlinkMacSystemFont,sans-serif;}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+  #langSwitch{position:fixed;top:12px;inset-inline-end:12px;z-index:100;display:flex;gap:4px;background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:4px;box-shadow:0 2px 8px rgba(0,0,0,.08);}
+  #langSwitch button{border:none;background:none;padding:6px 10px;border-radius:999px;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--muted);display:flex;align-items:center;gap:5px;}
+  #langSwitch button.active{background:var(--accent-soft);color:var(--accent);}
+</style>
+</head>
+<body>
+
+<!-- LANGUAGE SWITCH (visible on every screen) -->
+<div id="langSwitch">
+  <button type="button" data-lang="en" onclick="setLang('en')">🇬🇧 EN</button>
+  <button type="button" data-lang="ar" onclick="setLang('ar')">🇸🇦 AR</button>
+</div>
+
+<!-- LANDING SCREEN -->
+<section id="landingScreen">
+<style>
+  #landingScreen{max-width:900px;margin:0 auto;padding:48px 20px;text-align:center;}
+  #landingScreen h1{margin:0 0 6px;font-size:26px;font-weight:700;}
+  #landingScreen p.sub{margin:0 0 28px;color:var(--muted);font-size:14px;}
+  #landingScreen .launchBtn{padding:14px 28px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(37,99,235,.25);}
+  #landingScreen .launchBtn:hover{background:#1d4ed8;}
+  #landingScreen .dashgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:36px;}
+  #landingScreen .dashcard{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px 16px;}
+  #landingScreen .dashcard .label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+  #landingScreen .dashcard .value{font-size:24px;font-weight:700;margin-top:6px;}
+  #landingScreen .dashcard .value.pos{color:var(--income);}
+  #landingScreen .dashcard .value.neg{color:var(--expense);}
+  #landingScreen .dashnote{margin-top:14px;color:var(--muted);font-size:11.5px;}
+  #landingScreen .refreshBtn{margin-top:18px;padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;}
+  #landingScreen .refreshBtn:hover{border-color:var(--accent);color:var(--accent);}
+  #landingScreen .refreshStatus{margin-top:8px;color:var(--muted);font-size:11.5px;}
+</style>
+<h1 id="landTitle">Monthly Budget Tracker</h1>
+<p class="sub" id="landSub">Dec 2026–Sep 2027 · Prepared for Sherif Salah</p>
+<button class="launchBtn" id="launchBtn" onclick="goToTracker()">Monthly Budget Tracker</button>
+<div class="dashgrid">
+  <div class="dashcard"><div class="label" id="landSarLabel">Net Balance (SAR)</div><div class="value" id="landSar">SAR 0</div></div>
+  <div class="dashcard"><div class="label" id="landUsdLabel">Net Balance (USD)</div><div class="value" id="landUsd">$0</div></div>
+  <div class="dashcard"><div class="label" id="landEgpLabel">Net Balance (EGP)</div><div class="value" id="landEgp">E£0</div></div>
+</div>
+<p class="dashnote" id="dashNote">Total across Dec 2026–Sep 2027, all months combined. USD/EGP figures use the exchange rate stored in the "FX Rates" rows of the Google Sheet.</p>
+<button class="refreshBtn" id="refreshBtn" onclick="refreshHome()">⟳ <span id="refreshBtnLabel">Refresh numbers &amp; rates</span></button>
+<div class="refreshStatus" id="refreshStatus">Not refreshed yet</div>
+<div><button class="signinBtn" id="landSignInBtn" style="display:none" onclick="connectGoogle()">Sign in with Google</button></div>
+</section>
+
+<div id="appScreen" style="display:none">
+
+<!-- HEADER -->
+<section id="header">
+<style>
+  #header{padding:20px 20px 12px;max-width:1200px;margin:0 auto;}
+  #header .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
+  #header h1{margin:0;font-size:22px;font-weight:700;}
+  #header p.sub{margin:4px 0 0;color:var(--muted);font-size:13px;}
+  #header .back{font-size:12.5px;color:var(--accent);cursor:pointer;background:none;border:none;padding:0;margin-bottom:6px;display:inline-block;}
+  #header .author{font-size:12px;color:var(--muted);text-align:right;}
+  #header .syncbadge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-top:6px;}
+  #header .syncdot{width:7px;height:7px;border-radius:50%;background:var(--muted);}
+  #header .syncbadge.synced .syncdot{background:var(--income);}
+  #header .syncbadge.local .syncdot{background:#d97706;}
+  #header .syncbadge.saving .syncdot{background:var(--accent);}
+  #header .syncbadge.error .syncdot{background:var(--expense);}
+  #header .syncbadge.signedout .syncdot{background:#d97706;}
+  .signinBtn{font-size:12px;background:var(--accent);color:#fff;border:none;border-radius:6px;padding:5px 10px;cursor:pointer;margin-top:6px;}
+  .signinBtn:hover{opacity:.9;}
+</style>
+<div class="top">
+  <div>
+    <button class="back" id="backBtn" onclick="goHome()">← Home</button>
+    <h1 id="appTitle">Personal Budget Tracker</h1>
+    <p class="sub" id="appSub">Monthly income &amp; expenses — December 2026 to September 2027</p>
+  </div>
+  <div style="text-align:right">
+    <div class="author" id="authorText">Prepared for Sherif Salah</div>
+    <div class="syncbadge" id="syncBadge"><span class="syncdot"></span><span id="syncText">Connecting…</span></div>
+    <div><button class="signinBtn" id="signInBtn" style="display:none" onclick="connectGoogle()">Sign in with Google</button></div>
+  </div>
+</div>
+</section>
+
+<!-- MONTH TABS -->
+<section id="monthtabs">
+<style>
+  #monthtabs{max-width:1200px;margin:0 auto;padding:0 20px;}
+  #monthtabs .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;}
+  #monthtabs .tabs::-webkit-scrollbar{height:6px;}
+  #monthtabs button.tab{flex:0 0 auto;padding:8px 16px;border-radius:999px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  #monthtabs button.tab.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+</style>
+<div class="tabs" id="tabsRow"></div>
+</section>
+
+<!-- SUMMARY CARDS -->
+<section id="summary">
+<style>
+  #summary{max-width:1200px;margin:14px auto 0;padding:0 20px;}
+  #summary .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;}
+  #summary .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
+  #summary .card .label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+  #summary .card .value{font-size:22px;font-weight:700;margin-top:4px;}
+  #summary .card.income .value{color:var(--income);}
+  #summary .card.expense .value{color:var(--expense);}
+  #summary .card.balance .value.pos{color:var(--income);}
+  #summary .card.balance .value.neg{color:var(--expense);}
+</style>
+<div class="grid">
+  <div class="card income"><div class="label" id="incomeCardLabel">Total Income</div><div class="value" id="sumIncome">SAR 0</div></div>
+  <div class="card expense"><div class="label" id="expenseCardLabel">Total Expenses</div><div class="value" id="sumExpense">SAR 0</div></div>
+  <div class="card balance"><div class="label" id="balanceCardLabel">Net Balance</div><div class="value" id="sumBalance">SAR 0</div><div style="font-size:11.5px;color:var(--muted);margin-top:3px;" id="sumBalanceAlt">≈ $0 · E£0</div></div>
+  <div class="card"><div class="label" id="rateCardLabel">Savings Rate</div><div class="value" id="sumRate">0%</div></div>
+</div>
+</section>
+
+<!-- ENTRY FORMS -->
+<section id="entry">
+<style>
+  #entry{max-width:1200px;margin:16px auto 0;padding:0 20px;}
+  #entry .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media (max-width:760px){#entry .cols{grid-template-columns:1fr;}}
+  #entry .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
+  #entry .panel h2{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px;}
+  #entry .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  #entry .dot.inc{background:var(--income);}
+  #entry .dot.exp{background:var(--expense);}
+  #entry .row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);}
+  #entry .row:last-of-type{border-bottom:none;}
+  #entry .row label{flex:1;font-size:13.5px;}
+  #entry .row input[type=number]{width:120px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13.5px;text-align:right;}
+  #entry .row input[type=number]:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  #entry .row .rm{background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;padding:2px 6px;line-height:1;}
+  #entry .row .rm:hover{color:var(--expense);}
+  #entry .addrow{display:flex;gap:8px;margin-top:10px;}
+  #entry .addrow input{flex:1;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13px;}
+  #entry .addrow button{padding:7px 12px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  #entry .subtotal{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:2px solid var(--border);font-weight:700;font-size:14px;}
+</style>
+<div class="cols">
+  <div class="panel">
+    <h2><span class="dot inc"></span><span id="incomeHeading">Income</span></h2>
+    <div id="incomeRows"></div>
+    <div class="addrow"><input id="newIncomeName" placeholder="Add income source..."><button id="addIncomeBtn" onclick="addCategory('income')">Add</button></div>
+    <div class="subtotal"><span id="incomeSubtotalLabel">Subtotal</span><span id="incomeSubtotal">SAR 0</span></div>
+  </div>
+  <div class="panel">
+    <h2><span class="dot exp"></span><span id="expenseHeading">Expenses</span></h2>
+    <div id="expenseRows"></div>
+    <div class="addrow"><input id="newExpenseName" placeholder="Add expense category..."><button id="addExpenseBtn" onclick="addCategory('expense')">Add</button></div>
+    <div class="subtotal"><span id="expenseSubtotalLabel">Subtotal</span><span id="expenseSubtotal">SAR 0</span></div>
+  </div>
+</div>
+</section>
+
+<!-- FOOTER -->
+<section id="footer">
+<style>
+  #footer{max-width:1200px;margin:20px auto 0;padding:0 20px 28px;color:var(--muted);font-size:12px;text-align:center;}
+  #footer button{margin-top:10px;padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:12px;cursor:pointer;}
+  #footer button.danger{border-color:var(--expense);color:var(--expense);background:var(--expense-soft);}
+  #footer .confirmRow{display:none;align-items:center;justify-content:center;gap:8px;margin-top:10px;}
+  #footer .confirmRow.show{display:flex;}
+</style>
+<p id="footerText">Your entries save directly to your <a href="https://docs.google.com/spreadsheets/d/1CGI4VJ9NJdBAG_gYajElZz-iZdr6yYFEaasJ7w8pQ-s/edit" target="_blank" rel="noopener">Personal Budget 2027</a> Google Sheet, with a local backup in this browser. To remove a category, delete its row directly in the sheet, then reopen this app. Use the Reset button to zero out every amount and start over.</p>
+<button id="resetBtn" onclick="askReset()">Reset all data</button>
+<div class="confirmRow" id="confirmRow">
+  <span id="confirmText">Erase all months? This can't be undone.</span>
+  <button class="danger" id="confirmYesBtn" onclick="resetAll()">Yes, erase everything</button>
+  <button id="confirmCancelBtn" onclick="cancelReset()">Cancel</button>
+</div>
+</section>
+
+</div><!-- /appScreen -->
+
+<script>
+(function(){
+  var MONTHS = ["Dec 2026","Jan 2027","Feb 2027","Mar 2027","Apr 2027","May 2027","Jun 2027","Jul 2027","Aug 2027","Sep 2027"];
+  var STORAGE_KEY = "budget_tracker_2027_v3";
+
+  var DEFAULT_INCOME = ["Salary"];
+  var DEFAULT_EXPENSES = [
+    "Home Rent Jeddah","Home Rent Riyadh","Jeddah Expenses","Riyadh Expenses",
+    "Egypt Expenses","Tamara Loan","Tabby Loan","Dina Loan","Other Loans",
+    "Education","Others"
+  ];
+
+  var state = null;
+  var currentMonthIndex = 0;
+
+  // --- Language switch (English / Arabic), with flags, across every screen ---
+  var LANG_KEY = "budget_tracker_lang";
+  var currentLang = "en";
+  try{ currentLang = localStorage.getItem(LANG_KEY) || "en"; }catch(e){ /* default to en */ }
+
+  var MONTHS_AR = {
+    "Dec 2026":"ديسمبر 2026","Jan 2027":"يناير 2027","Feb 2027":"فبراير 2027",
+    "Mar 2027":"مارس 2027","Apr 2027":"أبريل 2027","May 2027":"مايو 2027",
+    "Jun 2027":"يونيو 2027","Jul 2027":"يوليو 2027","Aug 2027":"أغسطس 2027","Sep 2027":"سبتمبر 2027"
+  };
+  var CATEGORY_AR = {
+    "Salary":"الراتب",
+    "Home Rent Jeddah":"إيجار المنزل - جدة","Home Rent Riyadh":"إيجار المنزل - الرياض",
+    "Jeddah Expenses":"مصاريف جدة","Riyadh Expenses":"مصاريف الرياض","Egypt Expenses":"مصاريف مصر",
+    "Tamara Loan":"قرض تمارا","Tabby Loan":"قرض تابي","Dina Loan":"قرض دينا",
+    "Other Loans":"قروض أخرى","Education":"التعليم","Others":"أخرى"
+  };
+
+  var I18N = {
+    en: {
+      pageTitle: "Personal Budget Tracker 2027",
+      landTitle: "Monthly Budget Tracker",
+      landSub: "Dec 2026–Sep 2027 · Prepared for Sherif Salah",
+      launchBtn: "Monthly Budget Tracker",
+      landSarLabel: "Net Balance (SAR)",
+      landUsdLabel: "Net Balance (USD)",
+      landEgpLabel: "Net Balance (EGP)",
+      dashNote: "Total across Dec 2026–Sep 2027, all months combined. USD/EGP figures use the exchange rate stored in the \"FX Rates\" rows of the Google Sheet.",
+      refreshBtnLabel: "Refresh numbers & rates",
+      statusNotRefreshed: "Not refreshed yet",
+      statusLocalOnly: "Saved on this device only — rates not connected to the sheet",
+      statusRefreshing: "Refreshing…",
+      ratePrefix: "Rate: 1 SAR ≈ ",
+      lastRefreshed: " — last refreshed ",
+      backBtn: "← Home",
+      appTitle: "Personal Budget Tracker",
+      appSub: "Monthly income & expenses — December 2026 to September 2027",
+      author: "Prepared for Sherif Salah",
+      syncConnected: "Connected to Google Sheets",
+      syncSaving: "Saving…",
+      syncError: "Couldn't reach Google Sheets — saved on this device only",
+      syncLocal: "Saved on this device only",
+      syncConnecting: "Connecting…",
+      syncSignedOut: "Not signed in — saved on this device only",
+      signInBtn: "Sign in with Google",
+      incomeHeading: "Income",
+      expenseHeading: "Expenses",
+      addIncomePlaceholder: "Add income source...",
+      addExpensePlaceholder: "Add expense category...",
+      addBtn: "Add",
+      subtotal: "Subtotal",
+      incomeCardLabel: "Total Income",
+      expenseCardLabel: "Total Expenses",
+      balanceCardLabel: "Net Balance",
+      rateCardLabel: "Savings Rate",
+      footerHtml: 'Your entries save directly to your <a href="https://docs.google.com/spreadsheets/d/1CGI4VJ9NJdBAG_gYajElZz-iZdr6yYFEaasJ7w8pQ-s/edit" target="_blank" rel="noopener">Personal Budget 2027</a> Google Sheet, with a local backup in this browser. To remove a category, delete its row directly in the sheet, then reopen this app. Use the Reset button to zero out every amount and start over.',
+      resetBtn: "Reset all data",
+      confirmText: "Erase all months? This can't be undone.",
+      confirmYes: "Yes, erase everything",
+      confirmCancel: "Cancel",
+      sarCode: "SAR",
+      egpCode: "E£"
+    },
+    ar: {
+      pageTitle: "متتبع الميزانية الشخصية 2027",
+      landTitle: "متتبع الميزانية الشهرية",
+      landSub: "ديسمبر 2026–سبتمبر 2027 · أُعد لـ شريف صلاح",
+      launchBtn: "متتبع الميزانية الشهرية",
+      landSarLabel: "صافي الرصيد (ريال)",
+      landUsdLabel: "صافي الرصيد (دولار)",
+      landEgpLabel: "صافي الرصيد (جنيه مصري)",
+      dashNote: "الإجمالي من ديسمبر 2026 إلى سبتمبر 2027، كل الأشهر مجتمعة. أرقام الدولار والجنيه المصري تعتمد على سعر الصرف المخزّن في صفوف \"أسعار الصرف\" في جوجل شيتس.",
+      refreshBtnLabel: "تحديث الأرقام وسعر الصرف",
+      statusNotRefreshed: "لم يتم التحديث بعد",
+      statusLocalOnly: "محفوظ على هذا الجهاز فقط — غير متصل بالشيت",
+      statusRefreshing: "جارٍ التحديث…",
+      ratePrefix: "سعر الصرف: 1 ريال ≈ ",
+      lastRefreshed: " — آخر تحديث ",
+      backBtn: "→ الرئيسية",
+      appTitle: "متتبع الميزانية الشخصية",
+      appSub: "الدخل والمصاريف الشهرية — من ديسمبر 2026 إلى سبتمبر 2027",
+      author: "أُعد لـ شريف صلاح",
+      syncConnected: "متصل بجوجل شيتس",
+      syncSaving: "جارٍ الحفظ…",
+      syncError: "تعذر الاتصال بجوجل شيتس — تم الحفظ على هذا الجهاز فقط",
+      syncLocal: "محفوظ على هذا الجهاز فقط",
+      syncConnecting: "جارٍ الاتصال…",
+      syncSignedOut: "لم يتم تسجيل الدخول — محفوظ على هذا الجهاز فقط",
+      signInBtn: "تسجيل الدخول عبر جوجل",
+      incomeHeading: "الدخل",
+      expenseHeading: "المصاريف",
+      addIncomePlaceholder: "أضف مصدر دخل...",
+      addExpensePlaceholder: "أضف فئة مصروف...",
+      addBtn: "إضافة",
+      subtotal: "الإجمالي الفرعي",
+      incomeCardLabel: "إجمالي الدخل",
+      expenseCardLabel: "إجمالي المصاريف",
+      balanceCardLabel: "صافي الرصيد",
+      rateCardLabel: "نسبة الادخار",
+      footerHtml: 'تُحفظ إدخالاتك مباشرة في شيت <a href="https://docs.google.com/spreadsheets/d/1CGI4VJ9NJdBAG_gYajElZz-iZdr6yYFEaasJ7w8pQ-s/edit" target="_blank" rel="noopener">Personal Budget 2027</a> في جوجل شيتس، مع نسخة احتياطية محلية في هذا المتصفح. لحذف فئة، احذف صفها مباشرة في الشيت ثم أعد فتح التطبيق. استخدم زر إعادة التعيين لتصفير كل المبالغ والبدء من جديد.',
+      resetBtn: "إعادة تعيين كل البيانات",
+      confirmText: "هل تريد مسح كل الأشهر؟ لا يمكن التراجع عن هذا.",
+      confirmYes: "نعم، امسح كل شيء",
+      confirmCancel: "إلغاء",
+      sarCode: "ر.س",
+      egpCode: "ج.م"
+    }
+  };
+
+  function t(key){ return (I18N[currentLang] && I18N[currentLang][key] != null) ? I18N[currentLang][key] : I18N.en[key]; }
+  function monthLabel(m){ return currentLang === "ar" ? (MONTHS_AR[m] || m) : m; }
+  function catLabel(name){ return currentLang === "ar" ? (CATEGORY_AR[name] || name) : name; }
+
+  function applyLangUI(){
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
+    document.title = t("pageTitle");
+    var setText = function(id, key){ var el = document.getElementById(id); if(el) el.textContent = t(key); };
+    setText("landTitle", "landTitle");
+    setText("landSub", "landSub");
+    setText("launchBtn", "launchBtn");
+    setText("landSarLabel", "landSarLabel");
+    setText("landUsdLabel", "landUsdLabel");
+    setText("landEgpLabel", "landEgpLabel");
+    setText("dashNote", "dashNote");
+    setText("refreshBtnLabel", "refreshBtnLabel");
+    setText("backBtn", "backBtn");
+    setText("appTitle", "appTitle");
+    setText("appSub", "appSub");
+    setText("authorText", "author");
+    setText("signInBtn", "signInBtn");
+    setText("landSignInBtn", "signInBtn");
+    setText("incomeHeading", "incomeHeading");
+    setText("expenseHeading", "expenseHeading");
+    setText("addIncomeBtn", "addBtn");
+    setText("addExpenseBtn", "addBtn");
+    setText("incomeSubtotalLabel", "subtotal");
+    setText("expenseSubtotalLabel", "subtotal");
+    setText("incomeCardLabel", "incomeCardLabel");
+    setText("expenseCardLabel", "expenseCardLabel");
+    setText("balanceCardLabel", "balanceCardLabel");
+    setText("rateCardLabel", "rateCardLabel");
+    setText("resetBtn", "resetBtn");
+    setText("confirmText", "confirmText");
+    setText("confirmYesBtn", "confirmYes");
+    setText("confirmCancelBtn", "confirmCancel");
+    var newIncomeEl = document.getElementById("newIncomeName");
+    if(newIncomeEl) newIncomeEl.placeholder = t("addIncomePlaceholder");
+    var newExpenseEl = document.getElementById("newExpenseName");
+    if(newExpenseEl) newExpenseEl.placeholder = t("addExpensePlaceholder");
+    var footerEl = document.getElementById("footerText");
+    if(footerEl) footerEl.innerHTML = t("footerHtml");
+    document.querySelectorAll("#langSwitch button").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-lang") === currentLang);
+    });
+    if(state){ renderAll(); } // re-render so months/categories/statuses pick up the new language
+  }
+
+  window.setLang = function(lang){
+    if(lang !== "en" && lang !== "ar") return;
+    currentLang = lang;
+    try{ localStorage.setItem(LANG_KEY, lang); }catch(e){ /* best effort only */ }
+    applyLangUI();
+  };
+
+  // --- Google Sheets backend (via Google Identity Services OAuth, client-side) ---
+  var SPREADSHEET_ID = "1CGI4VJ9NJdBAG_gYajElZz-iZdr6yYFEaasJ7w8pQ-s";
+  var SHEET_TITLE = "Budget 2027";
+  var SHEET_GID = 0;
+  var RANGE_ALL = "'" + SHEET_TITLE + "'!A1:L100";
+  var COLS = ["B","C","D","E","F","G","H","I","J","K"]; // Dec..Sep, aligned with MONTHS
+
+  // OAuth 2.0 Web Client ID from Google Cloud Console (APIs & Services >
+  // Credentials). Its authorized JavaScript origin must match this page's
+  // origin exactly (e.g. https://sherifsalah1809-svg.github.io).
+  var GOOGLE_CLIENT_ID = "605839815987-7s7lp57j5kr95saqjugt2od2523b8fp1.apps.googleusercontent.com";
+  var SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
+  var GOOGLE_CONNECTED_KEY = "budget_tracker_google_connected";
+  var POLL_MS = 20000;
+
+  var tokenClient = null;   // Google Identity Services token client, created lazily
+  var accessToken = null;   // current OAuth access token, kept in memory only
+  var tokenExpiresAt = 0;   // epoch ms when accessToken expires
+  var sheetsApi = null;     // wrapper exposing get_values/update_values/update_formulas/insert_dimension
+  var usingSheets = false;  // true once we've confirmed sheet read/write works
+  var sheetRowMap = { income: {}, expense: {} }; // category name -> 1-based sheet row
+  var sheetMarkers = {};    // { totalIncome, totalExpense, net } -> 1-based sheet row
+  var lastRefreshed = null; // Date of the last successful pull from the sheet
+  var pollTimer = null;
+
+  function defaultMonthData(){
+    var income = {}, expense = {};
+    DEFAULT_INCOME.forEach(function(n){ income[n] = 0; });
+    DEFAULT_EXPENSES.forEach(function(n){ expense[n] = 0; });
+    return { income: income, expense: expense };
+  }
+
+  function defaultState(){
+    var months = {};
+    MONTHS.forEach(function(m){ months[m] = defaultMonthData(); });
+    return { months: months };
+  }
+
+  function normalize(parsed){
+    if(parsed && parsed.months){
+      MONTHS.forEach(function(m){ if(!parsed.months[m]) parsed.months[m] = defaultMonthData(); });
+      return parsed;
+    }
+    return defaultState();
+  }
+
+  function loadLocal(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) return normalize(JSON.parse(raw));
+    }catch(e){ /* storage unavailable or corrupt, fall back to defaults */ }
+    return defaultState();
+  }
+
+  function saveLocal(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){ /* best effort only */ }
+  }
+
+  function setSyncBadge(mode){
+    var badge = document.getElementById("syncBadge");
+    var text = document.getElementById("syncText");
+    if(!badge) return;
+    badge.className = "syncbadge " + mode;
+    if(mode === "synced") text.textContent = t("syncConnected");
+    else if(mode === "saving") text.textContent = t("syncSaving");
+    else if(mode === "error") text.textContent = t("syncError");
+    else if(mode === "local") text.textContent = t("syncLocal");
+    else if(mode === "signedout") text.textContent = t("syncSignedOut");
+    else text.textContent = t("syncConnecting");
+    var showSignIn = (mode === "signedout");
+    var b1 = document.getElementById("signInBtn"), b2 = document.getElementById("landSignInBtn");
+    if(b1) b1.style.display = showSignIn ? "" : "none";
+    if(b2) b2.style.display = showSignIn ? "" : "none";
+  }
+
+  // Turns a get_values-style 2D array (strings, since Sheets formats numbers
+  // with commas) into { months, rowMap, markers }. rowMap/markers are
+  // 1-based sheet row numbers, discovered by scanning column A, so the app
+  // keeps working even if rows get reordered or new ones are inserted.
+  function parseGrid(values){
+    var months = {};
+    MONTHS.forEach(function(m){ months[m] = { income: {}, expense: {} }; });
+    var rowMap = { income: {}, expense: {} };
+    var markers = {};
+    var fx = {};
+    var section = null;
+    (values || []).forEach(function(r, i){
+      var rowNum = i + 1;
+      var a = (r && r[0] != null) ? String(r[0]).trim() : "";
+      if(!a) return;
+      if(a === "INCOME"){ section = "income"; return; }
+      if(a === "TOTAL INCOME"){ markers.totalIncome = rowNum; section = null; return; }
+      if(a === "EXPENSES"){ section = "expense"; return; }
+      if(a === "TOTAL EXPENSES"){ markers.totalExpense = rowNum; section = null; return; }
+      if(a.indexOf("NET") === 0){ markers.net = rowNum; return; }
+      if(a === "FX RATES"){ section = "fx"; return; }
+      if(section === "fx"){
+        var rawRate = r[1];
+        var rate = parseFloat(String(rawRate == null ? "" : rawRate).replace(/,/g, ""));
+        if(!isNaN(rate)){
+          if(a === "USD per SAR") fx.usdPerSar = rate;
+          else if(a === "EGP per SAR") fx.egpPerSar = rate;
+        }
+        return;
+      }
+      if(section === "income" || section === "expense"){
+        rowMap[section][a] = rowNum;
+        MONTHS.forEach(function(m, mi){
+          var raw = r[1 + mi];
+          var v = parseFloat(String(raw == null ? "0" : raw).replace(/,/g, "")) || 0;
+          months[m][section][a] = v;
+        });
+      }
+    });
+    return { months: months, rowMap: rowMap, markers: markers, fx: fx };
+  }
+
+  function applyParsed(parsed){
+    sheetRowMap = parsed.rowMap;
+    sheetMarkers = parsed.markers;
+    state = { months: parsed.months };
+    if(parsed.fx){
+      if(typeof parsed.fx.usdPerSar === "number") FX_USD_PER_SAR = parsed.fx.usdPerSar;
+      if(typeof parsed.fx.egpPerSar === "number") FX_EGP_PER_SAR = parsed.fx.egpPerSar;
+    }
+    lastRefreshed = new Date();
+    saveLocal(); // keep an offline backup in this browser too
+  }
+
+  // Re-reads the whole sheet once (used right after a structural change,
+  // like adding a category, so the UI doesn't wait for the next poll).
+  function refetchSheet(){
+    if(!sheetsApi) return Promise.resolve();
+    return sheetsApi.get_values({ spreadsheetId: SPREADSHEET_ID, range: RANGE_ALL }).then(function(payload){
+      applyParsed(parseGrid(payload && payload.values));
+      renderAll();
+    }).catch(function(){ /* keep whatever is on screen; the next poll will retry */ });
+  }
+
+  // Waits for the Google Identity Services script (loaded async in <head>) to be ready.
+  function loadGis(){
+    return new Promise(function(resolve, reject){
+      var tries = 0;
+      (function check(){
+        if(window.google && google.accounts && google.accounts.oauth2){ resolve(); return; }
+        if(++tries > 100){ reject(new Error("Google Identity Services failed to load")); return; }
+        setTimeout(check, 100);
+      })();
+    });
+  }
+
+  function ensureTokenClient(){
+    if(tokenClient) return;
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: SHEETS_SCOPE,
+      callback: function(){} // replaced per-request in requestToken()
+    });
+  }
+
+  // prompt:"consent" shows the Google sign-in/consent popup (needs a user
+  // gesture, e.g. a button click). prompt:"" tries a silent, no-UI token
+  // refresh, which only succeeds if the person is already signed in to
+  // Google in this browser and has granted access before.
+  function requestToken(opts){
+    opts = opts || {};
+    return loadGis().then(function(){
+      return new Promise(function(resolve, reject){
+        ensureTokenClient();
+        tokenClient.callback = function(resp){
+          if(!resp || resp.error){ reject(resp || new Error("no token")); return; }
+          accessToken = resp.access_token;
+          tokenExpiresAt = Date.now() + ((parseInt(resp.expires_in, 10) || 3500) * 1000);
+          try{ localStorage.setItem(GOOGLE_CONNECTED_KEY, "1"); }catch(e){ /* best effort only */ }
+          resolve(accessToken);
+        };
+        tokenClient.error_callback = function(err){ reject(err); };
+        tokenClient.requestAccessToken({ prompt: opts.prompt != null ? opts.prompt : "consent" });
+      });
+    });
+  }
+
+  function ensureFreshToken(){
+    if(accessToken && Date.now() < tokenExpiresAt - 60000) return Promise.resolve(accessToken);
+    return requestToken({ prompt: "" });
+  }
+
+  // Thin wrapper over the Sheets v4 REST API, matching the method names and
+  // argument shapes the rest of the app already calls (writeCell, addCategory,
+  // resetAll, refetchSheet), so only this backend section needed to change.
+  function sheetsFetch(path, options){
+    options = options || {};
+    return ensureFreshToken().then(function(token){
+      var headers = { "Authorization": "Bearer " + token, "Content-Type": "application/json" };
+      return fetch("https://sheets.googleapis.com/v4/spreadsheets/" + path,
+        { method: options.method || "GET", headers: headers, body: options.body });
+    }).then(function(res){
+      if(res.status === 401){ accessToken = null; }
+      if(!res.ok){
+        return res.text().then(function(txt){ throw new Error("Sheets API " + res.status + ": " + txt); });
+      }
+      if(res.status === 204) return {};
+      return res.json();
+    });
+  }
+
+  var sheetsApiImpl = {
+    get_values: function(o){
+      return sheetsFetch(o.spreadsheetId + "/values/" + encodeURIComponent(o.range));
+    },
+    update_values: function(o){
+      return sheetsFetch(o.spreadsheetId + "/values/" + encodeURIComponent(o.range) + "?valueInputOption=USER_ENTERED", {
+        method: "PUT",
+        body: JSON.stringify({ range: o.range, majorDimension: "ROWS", values: o.values })
+      });
+    },
+    update_formulas: function(o){
+      return sheetsFetch(o.spreadsheetId + "/values/" + encodeURIComponent(o.range) + "?valueInputOption=USER_ENTERED", {
+        method: "PUT",
+        body: JSON.stringify({ range: o.range, majorDimension: "ROWS", values: o.formulas })
+      });
+    },
+    insert_dimension: function(o){
+      return sheetsFetch(o.spreadsheetId + ":batchUpdate", {
+        method: "POST",
+        body: JSON.stringify({ requests: [{ insertDimension: {
+          range: { sheetId: o.sheetId, dimension: o.dimension, startIndex: o.startIndex, endIndex: o.endIndex },
+          inheritFromBefore: !!o.inheritFromBefore
+        } }] })
+      });
+    }
+  };
+
+  function startPolling(){
+    if(pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(function(){ refetchSheet(); }, POLL_MS);
+  }
+
+  // Called by the "Sign in with Google" button (a real click, so the
+  // interactive consent popup is allowed to open).
+  window.connectGoogle = function(){
+    setSyncBadge("connecting");
+    requestToken({ prompt: "consent" }).then(function(){
+      usingSheets = true;
+      sheetsApi = sheetsApiImpl;
+      setSyncBadge("saving");
+      return refetchSheet();
+    }).then(function(){
+      setSyncBadge("synced");
+      startPolling();
+    }).catch(function(){
+      setSyncBadge("signedout");
+    });
+  };
+
+  function initStorage(callback){
+    var firstRenderDone = false;
+    function renderFirstTime(){
+      if(firstRenderDone) return;
+      firstRenderDone = true;
+      callback();
+    }
+    state = loadLocal(); // always have something to show immediately
+
+    var hadConnected = false;
+    try{ hadConnected = localStorage.getItem(GOOGLE_CONNECTED_KEY) === "1"; }catch(e){ /* best effort only */ }
+    if(!hadConnected){
+      setSyncBadge("signedout");
+      renderFirstTime();
+      return;
+    }
+
+    setSyncBadge("connecting");
+    // Safety timeout: never block the first screen more than ~6s waiting on sign-in.
+    setTimeout(function(){
+      if(!usingSheets) setSyncBadge("signedout");
+      renderFirstTime();
+    }, 6000);
+
+    requestToken({ prompt: "" }).then(function(){
+      usingSheets = true;
+      sheetsApi = sheetsApiImpl;
+      return refetchSheet();
+    }).then(function(){
+      setSyncBadge("synced");
+      startPolling();
+      renderFirstTime();
+    }).catch(function(){
+      setSyncBadge("signedout");
+      renderFirstTime();
+    });
+  }
+
+  function fmt(n){
+    n = Math.round(n || 0);
+    return t("sarCode") + " " + n.toLocaleString("en-US");
+  }
+
+  // Approximate conversion rates from SAR (checked Dec 2026). SAR/USD is a
+  // fixed peg (~3.75), so that one barely moves; EGP floats, so this is a
+  // rough snapshot rather than a live rate.
+  var FX_USD_PER_SAR = 0.2667;
+  var FX_EGP_PER_SAR = 13.5;
+  function fmtUSD(n){ return "$" + Math.round(n || 0).toLocaleString("en-US"); }
+  function fmtEGP(n){ return t("egpCode") + Math.round(n || 0).toLocaleString("en-US"); }
+
+  function grandTotals(){
+    var inc = 0, exp = 0;
+    MONTHS.forEach(function(m){ var t = totals(m); inc += t.income; exp += t.expense; });
+    return { income: inc, expense: exp, balance: inc - exp };
+  }
+
+  function renderLanding(){
+    if(!state) return;
+    var g = grandTotals();
+    var sarEl = document.getElementById("landSar");
+    var usdEl = document.getElementById("landUsd");
+    var egpEl = document.getElementById("landEgp");
+    if(!sarEl) return;
+    sarEl.textContent = (g.balance < 0 ? "-" : "") + fmt(Math.abs(g.balance));
+    sarEl.className = "value " + (g.balance >= 0 ? "pos" : "neg");
+    usdEl.textContent = (g.balance < 0 ? "-" : "") + fmtUSD(Math.abs(g.balance) * FX_USD_PER_SAR);
+    usdEl.className = "value " + (g.balance >= 0 ? "pos" : "neg");
+    egpEl.textContent = (g.balance < 0 ? "-" : "") + fmtEGP(Math.abs(g.balance) * FX_EGP_PER_SAR);
+    egpEl.className = "value " + (g.balance >= 0 ? "pos" : "neg");
+
+    var statusEl = document.getElementById("refreshStatus");
+    if(statusEl){
+      if(!usingSheets){
+        statusEl.textContent = t("statusLocalOnly");
+      } else if(lastRefreshed){
+        statusEl.textContent = t("ratePrefix") + "$" + FX_USD_PER_SAR.toFixed(4) + " · " + t("egpCode") + FX_EGP_PER_SAR.toFixed(2) +
+          t("lastRefreshed") + lastRefreshed.toLocaleTimeString();
+      } else {
+        statusEl.textContent = t("statusNotRefreshed");
+      }
+    }
+  }
+
+  // Pulls the latest totals AND the latest FX rates from the "FX Rates" rows
+  // in the Google Sheet (update those two cells there whenever you have a
+  // newer rate — this button can't reach a live currency feed from inside
+  // the sandboxed page, so the sheet is the source of truth for the rate too).
+  window.refreshHome = function(){
+    var statusEl = document.getElementById("refreshStatus");
+    if(!usingSheets || !sheetsApi){
+      if(statusEl) statusEl.textContent = t("statusLocalOnly");
+      renderLanding();
+      return;
+    }
+    if(statusEl) statusEl.textContent = t("statusRefreshing");
+    refetchSheet();
+  };
+
+  window.goToTracker = function(){
+    document.getElementById("landingScreen").style.display = "none";
+    document.getElementById("appScreen").style.display = "";
+  };
+  window.goHome = function(){
+    document.getElementById("appScreen").style.display = "none";
+    document.getElementById("landingScreen").style.display = "";
+    renderLanding();
+  };
+
+  function currentMonth(){ return MONTHS[currentMonthIndex]; }
+  function monthData(){ return state.months[currentMonth()]; }
+
+  function renderTabs(){
+    var row = document.getElementById("tabsRow");
+    row.innerHTML = "";
+    MONTHS.forEach(function(m, i){
+      var b = document.createElement("button");
+      b.className = "tab" + (i === currentMonthIndex ? " active" : "");
+      b.textContent = monthLabel(m);
+      b.onclick = function(){ currentMonthIndex = i; renderAll(); };
+      row.appendChild(b);
+    });
+  }
+
+  function renderRows(type){
+    var containerId = type === "income" ? "incomeRows" : "expenseRows";
+    var container = document.getElementById(containerId);
+    container.innerHTML = "";
+    var data = monthData()[type];
+    Object.keys(data).forEach(function(name){
+      var row = document.createElement("div");
+      row.className = "row";
+
+      var label = document.createElement("label");
+      label.textContent = catLabel(name);
+      row.appendChild(label);
+
+      var input = document.createElement("input");
+      input.type = "number";
+      input.min = "0";
+      input.step = "0.01";
+      input.value = data[name] === 0 ? "" : data[name];
+      input.placeholder = "0";
+      // Live totals on every keystroke; the actual write to the sheet
+      // happens on change (blur / Enter) below, so we're not hammering the
+      // Sheets API on every keypress.
+      input.oninput = function(){
+        var v = parseFloat(input.value);
+        if(isNaN(v) || v < 0) v = 0;
+        monthData()[type][name] = v;
+        saveLocal();
+        renderSummary();
+      };
+      input.onchange = function(){
+        var v = parseFloat(input.value);
+        if(isNaN(v) || v < 0) v = 0;
+        monthData()[type][name] = v;
+        saveLocal();
+        writeCell(type, name, v);
+      };
+      row.appendChild(input);
+
+      container.appendChild(row);
+    });
+  }
+
+  // Writes one category+month amount straight to its sheet cell.
+  function writeCell(type, name, v){
+    var row = sheetRowMap[type][name];
+    if(!usingSheets || !sheetsApi || !row){ setSyncBadge(usingSheets ? "error" : "local"); return; }
+    var range = "'" + SHEET_TITLE + "'!" + COLS[currentMonthIndex] + row;
+    setSyncBadge("saving");
+    sheetsApi.update_values({ spreadsheetId: SPREADSHEET_ID, range: range, values: [[v]] })
+      .then(function(){ setSyncBadge("synced"); })
+      .catch(function(){ setSyncBadge("error"); }); // local copy is still safe; next edit retries
+  }
+
+  // Categories are shared across all nine months in the sheet (one row each),
+  // so adding one here inserts a single new row rather than a per-month field.
+  function addCategory(type){
+    var inputId = type === "income" ? "newIncomeName" : "newExpenseName";
+    var inputEl = document.getElementById(inputId);
+    var name = (inputEl.value || "").trim();
+    inputEl.value = "";
+    if(!name) return;
+    if(sheetRowMap[type].hasOwnProperty(name)) return;
+
+    if(!usingSheets || !sheetsApi){
+      MONTHS.forEach(function(m){ state.months[m][type][name] = 0; });
+      saveLocal();
+      renderRows(type);
+      renderSummary();
+      return;
+    }
+
+    var totalRow = type === "income" ? sheetMarkers.totalIncome : sheetMarkers.totalExpense;
+    if(!totalRow) return;
+    setSyncBadge("saving");
+    sheetsApi.insert_dimension({
+      spreadsheetId: SPREADSHEET_ID, sheetId: SHEET_GID, dimension: "ROWS",
+      startIndex: totalRow - 1, endIndex: totalRow, inheritFromBefore: true
+    }).then(function(){
+      var newRow = totalRow; // the row vacated by the insert, just above the TOTAL row
+      return sheetsApi.update_values({
+        spreadsheetId: SPREADSHEET_ID,
+        range: "'" + SHEET_TITLE + "'!A" + newRow + ":K" + newRow,
+        values: [[name, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]
+      }).then(function(){
+        return sheetsApi.update_formulas({
+          spreadsheetId: SPREADSHEET_ID,
+          range: "'" + SHEET_TITLE + "'!L" + newRow,
+          formulas: [["=SUM(B" + newRow + ":K" + newRow + ")"]]
+        });
+      });
+    }).then(function(){
+      setSyncBadge("synced");
+      return refetchSheet();
+    }).catch(function(){ setSyncBadge("error"); });
+  }
+  window.addCategory = addCategory;
+
+  function totals(monthKey){
+    var m = state.months[monthKey];
+    var inc = 0, exp = 0;
+    Object.keys(m.income).forEach(function(k){ inc += (parseFloat(m.income[k]) || 0); });
+    Object.keys(m.expense).forEach(function(k){ exp += (parseFloat(m.expense[k]) || 0); });
+    return { income: inc, expense: exp, balance: inc - exp };
+  }
+
+  function renderSummary(){
+    var t = totals(currentMonth());
+    document.getElementById("incomeSubtotal").textContent = fmt(t.income);
+    document.getElementById("expenseSubtotal").textContent = fmt(t.expense);
+    document.getElementById("sumIncome").textContent = fmt(t.income);
+    document.getElementById("sumExpense").textContent = fmt(t.expense);
+    var balEl = document.getElementById("sumBalance");
+    balEl.textContent = (t.balance < 0 ? "-" : "") + fmt(Math.abs(t.balance));
+    balEl.className = "value " + (t.balance >= 0 ? "pos" : "neg");
+    var altEl = document.getElementById("sumBalanceAlt");
+    if(altEl){
+      var sign = t.balance < 0 ? "-" : "";
+      altEl.textContent = "≈ " + sign + fmtUSD(Math.abs(t.balance) * FX_USD_PER_SAR) + " · " + sign + fmtEGP(Math.abs(t.balance) * FX_EGP_PER_SAR);
+    }
+    var rate = t.income > 0 ? Math.round((t.balance / t.income) * 100) : 0;
+    document.getElementById("sumRate").textContent = rate + "%";
+  }
+
+  function renderAll(){
+    renderTabs();
+    renderRows("income");
+    renderRows("expense");
+    renderSummary();
+    renderLanding();
+  }
+
+  window.askReset = function(){
+    document.getElementById("resetBtn").style.display = "none";
+    document.getElementById("confirmRow").classList.add("show");
+  };
+  window.cancelReset = function(){
+    document.getElementById("resetBtn").style.display = "";
+    document.getElementById("confirmRow").classList.remove("show");
+  };
+  window.resetAll = function(){
+    cancelReset();
+    var rows = [];
+    Object.keys(sheetRowMap.income).forEach(function(n){ rows.push(sheetRowMap.income[n]); });
+    Object.keys(sheetRowMap.expense).forEach(function(n){ rows.push(sheetRowMap.expense[n]); });
+
+    if(!usingSheets || !sheetsApi || rows.length === 0){
+      state = defaultState();
+      saveLocal();
+      currentMonthIndex = 0;
+      renderAll();
+      return;
+    }
+
+    setSyncBadge("saving");
+    var zeros = [0,0,0,0,0,0,0,0,0,0];
+    Promise.all(rows.map(function(r){
+      return sheetsApi.update_values({
+        spreadsheetId: SPREADSHEET_ID, range: "'" + SHEET_TITLE + "'!B" + r + ":K" + r, values: [zeros]
+      });
+    })).then(function(){
+      setSyncBadge("synced");
+      currentMonthIndex = 0;
+      return refetchSheet();
+    }).catch(function(){ setSyncBadge("error"); });
+  };
+
+  applyLangUI();
+  initStorage(renderAll);
+})();
+</script>
+</body>
+</html>
