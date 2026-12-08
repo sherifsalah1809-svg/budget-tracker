@@ -7,7 +7,25 @@
 <title>Personal Budget Tracker 2027</title>
 <meta name="author" content="Sherif Salah">
 <meta name="claude:search" content="A personal monthly budget tracker web app covering December 2026 through September 2027. Lets you enter salary and other income plus expenses across common categories (housing, utilities, groceries, transport, health, entertainment, debt, savings and more) for each month, then shows totals, net balance and savings rate. Resembles a personal finance dashboard or household budget spreadsheet.">
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Budget">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./service-worker.js").catch(function () {
+        // Installable experience still works without the service worker;
+        // just no offline shell caching.
+      });
+    });
+  }
+</script>
 <style>
   :root{
     --bg:#f5f7fa; --panel:#ffffff; --text:#1c2733; --muted:#64748b;
