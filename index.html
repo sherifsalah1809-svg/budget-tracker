@@ -343,6 +343,7 @@
     setText("authorText", "author");
     setText("signInBtn", "signInBtn");
     setText("landSignInBtn", "signInBtn");
+    setSyncBadge(currentSyncMode); // re-translate the sync status text for the new language
     setText("incomeHeading", "incomeHeading");
     setText("expenseHeading", "expenseHeading");
     setText("addIncomeBtn", "addBtn");
@@ -434,7 +435,9 @@
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){ /* best effort only */ }
   }
 
+  var currentSyncMode = "connecting"; // tracked so language switches can re-translate the badge
   function setSyncBadge(mode){
+    currentSyncMode = mode;
     var badge = document.getElementById("syncBadge");
     var text = document.getElementById("syncText");
     if(!badge) return;
