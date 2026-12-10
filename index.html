@@ -194,6 +194,55 @@
 </div>
 </section>
 
+<!-- CURRENCY CONVERTER -->
+<section id="converter">
+<style>
+  #converter{max-width:1200px;margin:16px auto 0;padding:0 20px;}
+  #converter .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
+  #converter .panel h2{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px;}
+  #converter .panel h2 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--accent);}
+  #converter .sub{margin:0 0 14px;color:var(--muted);font-size:12px;}
+  #converter .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px;}
+  #converter .field{display:flex;flex-direction:column;gap:4px;}
+  #converter .field label{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+  #converter .field input[type=number]{width:150px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:15px;}
+  #converter .field select{padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:14px;}
+  #converter .refreshBtn{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  #converter .refreshBtn:hover{border-color:var(--accent);color:var(--accent);}
+  #converter .rows{border-top:1px solid var(--border);}
+  #converter .crow{display:flex;align-items:center;justify-content:space-between;padding:12px 2px;border-bottom:1px solid var(--border);}
+  #converter .crow:nth-child(even){background:var(--bg);}
+  #converter .crow .ccy{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);}
+  #converter .crow .flag{font-size:20px;line-height:1;}
+  #converter .crow .amt{font-size:20px;font-weight:700;}
+  #converter .status{margin-top:10px;font-size:11.5px;color:var(--muted);}
+  #converter .status.error{color:var(--expense);}
+</style>
+<div class="panel">
+  <h2><span class="dot"></span><span id="converterHeading">Currency Converter</span></h2>
+  <p class="sub" id="converterSub">Live rates fetched automatically — not tied to the FX Rates rows above.</p>
+  <div class="controls">
+    <div class="field">
+      <label id="converterAmountLabel" for="converterAmount">Amount</label>
+      <input type="number" id="converterAmount" value="1000" min="0" step="1">
+    </div>
+    <div class="field">
+      <label id="converterFromLabel" for="converterFrom">From</label>
+      <select id="converterFrom">
+        <option value="SAR">🇸🇦 SAR</option>
+        <option value="USD">🇺🇸 USD</option>
+        <option value="EGP">🇪🇬 EGP</option>
+        <option value="EUR">🇪🇺 EUR</option>
+        <option value="GBP">🇬🇧 GBP</option>
+      </select>
+    </div>
+    <button class="refreshBtn" id="converterRefreshBtn" onclick="refreshConverterRates()">⟳ <span id="converterRefreshLabel">Refresh rates</span></button>
+  </div>
+  <div class="rows" id="converterRows"></div>
+  <div class="status" id="converterStatus"></div>
+</div>
+</section>
+
 <!-- FOOTER -->
 <section id="footer">
 <style>
@@ -290,7 +339,16 @@
       confirmYes: "Yes, erase everything",
       confirmCancel: "Cancel",
       sarCode: "SAR",
-      egpCode: "E£"
+      egpCode: "E£",
+      converterHeading: "Currency Converter",
+      converterSub: "Live rates fetched automatically — not tied to the FX Rates rows above.",
+      converterAmountLabel: "Amount",
+      converterFromLabel: "From",
+      converterRefreshLabel: "Refresh rates",
+      converterLoading: "Fetching live rates…",
+      converterUpdated: "Live rate — last updated ",
+      converterCached: "Offline — showing the last live rate from ",
+      converterErrorNoCache: "Couldn't fetch live rates, and none are cached yet."
     },
     ar: {
       pageTitle: "متتبع الميزانية الشخصية 2027",
@@ -334,7 +392,16 @@
       confirmYes: "نعم، امسح كل شيء",
       confirmCancel: "إلغاء",
       sarCode: "ر.س",
-      egpCode: "ج.م"
+      egpCode: "ج.م",
+      converterHeading: "محول العملات",
+      converterSub: "أسعار الصرف تُجلب تلقائيًا من الإنترنت — غير مرتبطة بصفوف \"أسعار الصرف\" أعلاه.",
+      converterAmountLabel: "المبلغ",
+      converterFromLabel: "من",
+      converterRefreshLabel: "تحديث الأسعار",
+      converterLoading: "جارٍ جلب أسعار الصرف…",
+      converterUpdated: "سعر مباشر — آخر تحديث ",
+      converterCached: "غير متصل — يعرض آخر سعر مباشر من ",
+      converterErrorNoCache: "تعذر جلب أسعار الصرف المباشرة، ولا توجد أسعار محفوظة بعد."
     }
   };
 
@@ -382,6 +449,12 @@
     if(newExpenseEl) newExpenseEl.placeholder = t("addExpensePlaceholder");
     var footerEl = document.getElementById("footerText");
     if(footerEl) footerEl.innerHTML = t("footerHtml");
+    setText("converterHeading", "converterHeading");
+    setText("converterSub", "converterSub");
+    setText("converterAmountLabel", "converterAmountLabel");
+    setText("converterFromLabel", "converterFromLabel");
+    setText("converterRefreshLabel", "converterRefreshLabel");
+    if(typeof renderConverter === "function") renderConverter(); // re-render so the status line and amounts pick up the new language
     document.querySelectorAll("#langSwitch button").forEach(function(b){
       b.classList.toggle("active", b.getAttribute("data-lang") === currentLang);
     });
@@ -703,6 +776,146 @@
   function fmtUSD(n){ return "$" + Math.round(n || 0).toLocaleString("en-US"); }
   function fmtEGP(n){ return t("egpCode") + Math.round(n || 0).toLocaleString("en-US"); }
 
+  // --- Currency converter: live rates fetched online (open.er-api.com), independent
+  // of the manually-entered "FX Rates" rows used for the net-balance badges above.
+  // (xe.com has no free, key-less, CORS-enabled API usable from a static page, so
+  // this uses open.er-api.com instead — same idea, no backend or API key needed.)
+  var CONVERTER_CCY = [
+    { code:"SAR", flag:"🇸🇦" },
+    { code:"USD", flag:"🇺🇸" },
+    { code:"EGP", flag:"🇪🇬" },
+    { code:"EUR", flag:"🇪🇺" },
+    { code:"GBP", flag:"🇬🇧" }
+  ];
+  var CONVERTER_CACHE_KEY = "budget_tracker_fx_live_v1";
+  var CONVERTER_REFRESH_MS = 60 * 60 * 1000; // re-fetch at most once an hour automatically
+  var converterState = { from: "SAR", rates: null, base: null, ts: null, loading: false, error: null };
+  var converterTimer = null;
+
+  function loadConverterCache(){
+    try{
+      var raw = localStorage.getItem(CONVERTER_CACHE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }catch(e){ return null; }
+  }
+  function saveConverterCache(entry){
+    try{ localStorage.setItem(CONVERTER_CACHE_KEY, JSON.stringify(entry)); }catch(e){ /* best effort only */ }
+  }
+
+  function fetchConverterRates(base){
+    converterState.loading = true;
+    converterState.error = null;
+    renderConverter();
+    fetch("https://open.er-api.com/v6/latest/" + encodeURIComponent(base))
+      .then(function(res){ if(!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+      .then(function(data){
+        if(!data || data.result !== "success" || !data.rates) throw new Error("bad response");
+        converterState.loading = false;
+        converterState.base = base;
+        converterState.rates = data.rates;
+        converterState.ts = Date.now();
+        converterState.error = null;
+        saveConverterCache({ base: base, rates: data.rates, ts: converterState.ts });
+        renderConverter();
+      })
+      .catch(function(){
+        converterState.loading = false;
+        var cached = loadConverterCache();
+        if(cached && cached.base === base){
+          converterState.base = cached.base;
+          converterState.rates = cached.rates;
+          converterState.ts = cached.ts;
+          converterState.error = "cached";
+        } else {
+          converterState.error = "none";
+        }
+        renderConverter();
+      });
+  }
+
+  window.refreshConverterRates = function(){
+    fetchConverterRates(converterState.from);
+  };
+
+  function renderConverter(){
+    var rowsEl = document.getElementById("converterRows");
+    var statusEl = document.getElementById("converterStatus");
+    if(!rowsEl || !statusEl) return;
+    var amountInput = document.getElementById("converterAmount");
+    var amount = parseFloat(amountInput && amountInput.value) || 0;
+    var haveRates = converterState.rates && converterState.base === converterState.from;
+
+    rowsEl.innerHTML = "";
+    CONVERTER_CCY.forEach(function(ccy){
+      var row = document.createElement("div");
+      row.className = "crow";
+      var left = document.createElement("span");
+      left.className = "ccy";
+      left.innerHTML = '<span class="flag">' + ccy.flag + '</span><span>' + ccy.code + '</span>';
+      var right = document.createElement("span");
+      right.className = "amt";
+      if(ccy.code === converterState.from){
+        right.textContent = amount.toLocaleString("en-US", { maximumFractionDigits: 2 });
+      } else if(haveRates && typeof converterState.rates[ccy.code] === "number"){
+        var converted = amount * converterState.rates[ccy.code];
+        right.textContent = converted.toLocaleString("en-US", { maximumFractionDigits: converted >= 100 ? 0 : 2 });
+      } else {
+        right.textContent = "—";
+      }
+      row.appendChild(left);
+      row.appendChild(right);
+      rowsEl.appendChild(row);
+    });
+
+    statusEl.classList.remove("error");
+    if(converterState.loading){
+      statusEl.textContent = t("converterLoading");
+    } else if(converterState.error === "cached"){
+      statusEl.classList.add("error");
+      statusEl.textContent = t("converterCached") + new Date(converterState.ts).toLocaleString();
+    } else if(converterState.error === "none"){
+      statusEl.classList.add("error");
+      statusEl.textContent = t("converterErrorNoCache");
+    } else if(converterState.ts){
+      statusEl.textContent = t("converterUpdated") + new Date(converterState.ts).toLocaleString();
+    } else {
+      statusEl.textContent = "";
+    }
+  }
+
+  function initConverter(){
+    var amountInput = document.getElementById("converterAmount");
+    var fromSelect = document.getElementById("converterFrom");
+    if(amountInput){
+      amountInput.addEventListener("input", renderConverter);
+    }
+    if(fromSelect){
+      fromSelect.value = converterState.from;
+      fromSelect.addEventListener("change", function(){
+        converterState.from = fromSelect.value;
+        var cached = loadConverterCache();
+        if(cached && cached.base === converterState.from){
+          converterState.base = cached.base;
+          converterState.rates = cached.rates;
+          converterState.ts = cached.ts;
+          converterState.error = null;
+          renderConverter();
+        }
+        fetchConverterRates(converterState.from);
+      });
+    }
+    var cached = loadConverterCache();
+    if(cached && cached.base === converterState.from){
+      converterState.base = cached.base;
+      converterState.rates = cached.rates;
+      converterState.ts = cached.ts;
+    }
+    renderConverter();
+    fetchConverterRates(converterState.from); // always get a fresh rate on load
+    if(converterTimer) clearInterval(converterTimer);
+    converterTimer = setInterval(function(){ fetchConverterRates(converterState.from); }, CONVERTER_REFRESH_MS);
+  }
+
   function grandTotals(){
     var inc = 0, exp = 0;
     MONTHS.forEach(function(m){ var t = totals(m); inc += t.income; exp += t.expense; });
@@ -944,6 +1157,7 @@
 
   applyLangUI();
   initStorage(renderAll);
+  initConverter();
 })();
 </script>
 </body>
