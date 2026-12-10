@@ -118,6 +118,7 @@
   #header .syncbadge.saving .syncdot{background:var(--accent);}
   #header .syncbadge.error .syncdot{background:var(--expense);}
   #header .syncbadge.signedout .syncdot{background:#d97706;}
+  #header .syncbadge.wrongaccount .syncdot{background:var(--expense);}
   .signinBtn{font-size:12px;background:var(--accent);color:#fff;border:none;border-radius:6px;padding:5px 10px;cursor:pointer;margin-top:6px;}
   .signinBtn:hover{opacity:.9;}
 </style>
@@ -328,6 +329,7 @@
       syncConnected: "Connected to Google Sheets",
       syncSaving: "Saving…",
       syncError: "Couldn't reach Google Sheets — saved on this device only",
+      syncWrongAccount: "Signed in with a different Google account — only sherifsalah1809@gmail.com is allowed",
       syncLocal: "Saved on this device only",
       syncConnecting: "Connecting…",
       syncSignedOut: "Not signed in — saved on this device only",
@@ -382,6 +384,7 @@
       syncConnected: "متصل بجوجل شيتس",
       syncSaving: "جارٍ الحفظ…",
       syncError: "تعذر الاتصال بجوجل شيتس — تم الحفظ على هذا الجهاز فقط",
+      syncWrongAccount: "تم تسجيل الدخول بحساب جوجل مختلف — فقط sherifsalah1809@gmail.com مسموح به",
       syncLocal: "محفوظ على هذا الجهاز فقط",
       syncConnecting: "جارٍ الاتصال…",
       syncSignedOut: "لم يتم تسجيل الدخول — محفوظ على هذا الجهاز فقط",
@@ -493,6 +496,12 @@
   var GOOGLE_CLIENT_ID = "605839815987-7s7lp57j5kr95saqjugt2od2523b8fp1.apps.googleusercontent.com";
   var SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
   var GOOGLE_CONNECTED_KEY = "budget_tracker_google_connected";
+  // Only this Google account may ever be used to sync — enforced two ways:
+  // (1) the OAuth consent screen's Test user list only allows this account to
+  // complete sign-in at all (Google rejects anyone else before this code runs),
+  // and (2) belt-and-suspenders, the email on the granted token is checked
+  // here too, so even a future config change can't silently widen access.
+  var ALLOWED_GOOGLE_EMAIL = "sherifsalah1809@gmail.com";
   var POLL_MS = 20000;
 
   var tokenClient = null;   // Google Identity Services token client, created lazily
@@ -550,8 +559,9 @@
     else if(mode === "error") text.textContent = t("syncError");
     else if(mode === "local") text.textContent = t("syncLocal");
     else if(mode === "signedout") text.textContent = t("syncSignedOut");
+    else if(mode === "wrongaccount") text.textContent = t("syncWrongAccount");
     else text.textContent = t("syncConnecting");
-    var showSignIn = (mode === "signedout");
+    var showSignIn = (mode === "signedout" || mode === "wrongaccount");
     var b1 = document.getElementById("signInBtn"), b2 = document.getElementById("landSignInBtn");
     if(b1) b1.style.display = showSignIn ? "" : "none";
     if(b2) b2.style.display = showSignIn ? "" : "none";
@@ -638,7 +648,41 @@
     tokenClient = google.accounts.oauth2.initTokenClient({
       client_id: GOOGLE_CLIENT_ID,
       scope: SHEETS_SCOPE,
+      hint: ALLOWED_GOOGLE_EMAIL, // pre-selects/pre-fills the right account in the picker
       callback: function(){} // replaced per-request in requestToken()
+    });
+  }
+
+  // Revokes an access token (best effort) when a sign-in turns out to be the
+  // wrong Google account, so it can't linger and be reused.
+  function revokeToken(token){
+    try{
+      if(window.google && google.accounts && google.accounts.oauth2 && google.accounts.oauth2.revoke){
+        google.accounts.oauth2.revoke(token, function(){});
+      }
+    }catch(e){ /* best effort only */ }
+  }
+
+  // Confirms the signed-in account is actually ALLOWED_GOOGLE_EMAIL. The
+  // Google Cloud OAuth consent screen's Test user list already blocks any
+  // other account from completing sign-in at all, but this is a second,
+  // independent check against the token itself before the app trusts it.
+  function verifyAccount(token){
+    return fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: { "Authorization": "Bearer " + token }
+    }).then(function(res){
+      if(!res.ok) throw new Error("userinfo lookup failed");
+      return res.json();
+    }).then(function(info){
+      if(!info || !info.email || info.email.toLowerCase() !== ALLOWED_GOOGLE_EMAIL.toLowerCase()){
+        revokeToken(token);
+        try{ localStorage.removeItem(GOOGLE_CONNECTED_KEY); }catch(e){ /* best effort only */ }
+        var err = new Error("wrong Google account");
+        err.wrongAccount = true;
+        err.email = info && info.email;
+        throw err;
+      }
+      return token;
     });
   }
 
@@ -653,10 +697,12 @@
         ensureTokenClient();
         tokenClient.callback = function(resp){
           if(!resp || resp.error){ reject(resp || new Error("no token")); return; }
-          accessToken = resp.access_token;
-          tokenExpiresAt = Date.now() + ((parseInt(resp.expires_in, 10) || 3500) * 1000);
-          try{ localStorage.setItem(GOOGLE_CONNECTED_KEY, "1"); }catch(e){ /* best effort only */ }
-          resolve(accessToken);
+          verifyAccount(resp.access_token).then(function(token){
+            accessToken = token;
+            tokenExpiresAt = Date.now() + ((parseInt(resp.expires_in, 10) || 3500) * 1000);
+            try{ localStorage.setItem(GOOGLE_CONNECTED_KEY, "1"); }catch(e){ /* best effort only */ }
+            resolve(accessToken);
+          }).catch(reject);
         };
         tokenClient.error_callback = function(err){ reject(err); };
         tokenClient.requestAccessToken({ prompt: opts.prompt != null ? opts.prompt : "consent" });
@@ -732,8 +778,8 @@
     }).then(function(){
       setSyncBadge("synced");
       startPolling();
-    }).catch(function(){
-      setSyncBadge("signedout");
+    }).catch(function(err){
+      setSyncBadge((err && err.wrongAccount) ? "wrongaccount" : "signedout");
     });
   };
 
@@ -769,8 +815,8 @@
       setSyncBadge("synced");
       startPolling();
       renderFirstTime();
-    }).catch(function(){
-      setSyncBadge("signedout");
+    }).catch(function(err){
+      setSyncBadge((err && err.wrongAccount) ? "wrongaccount" : "signedout");
       renderFirstTime();
     });
   }
