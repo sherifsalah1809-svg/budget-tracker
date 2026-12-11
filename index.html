@@ -270,6 +270,24 @@
   #entry .subtotal{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:2px solid var(--border);font-weight:700;font-size:14px;}
 </style>
 <style>
+  /* LOANS section: a standing loan tracker, separate from the monthly budget */
+  #loansSection{max-width:1200px;margin:16px auto 0;padding:0 20px;}
+  #loansSection .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
+  #loansSection h2{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px;}
+  #loansSection .dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--expense);}
+  #loansSection .loanRow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:12px 0;border-bottom:1px solid var(--border);}
+  #loansSection .loanRow:last-of-type{border-bottom:none;}
+  #loansSection .loanName{flex:1 1 140px;font-size:13.5px;font-weight:600;align-self:center;}
+  #loansSection .loanField{display:flex;flex-direction:column;gap:3px;}
+  #loansSection .loanField .fLabel{font-size:10.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.02em;}
+  #loansSection .loanField input[type=number]{width:108px;padding:7px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13px;text-align:right;}
+  #loansSection .loanField input[type=number]:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  #loansSection .addrow{display:flex;gap:8px;margin-top:10px;}
+  #loansSection .addrow input{flex:1;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13px;}
+  #loansSection .addrow button{padding:7px 12px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  #loansSection .loansTotals{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;margin-top:10px;padding-top:10px;border-top:2px solid var(--border);font-weight:700;font-size:14px;}
+</style>
+<style>
   .converterEmbed{margin-top:18px;padding-top:16px;border-top:2px solid var(--border);}
   .converterEmbed h2{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px;}
   .converterEmbed h2 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--accent);}
@@ -330,6 +348,19 @@
 </div>
 </section>
 
+<!-- LOANS: a standing loan tracker (principal / monthly payment / remaining balance), separate from the monthly budget -->
+<section id="loansSection" style="display:none;">
+  <div class="panel">
+    <h2><span class="dot"></span><span id="loansHeading">Loans</span></h2>
+    <div id="loansRows"></div>
+    <div class="addrow"><input id="newLoanName" placeholder="Add loan..."><button id="addLoanBtn" onclick="addLoan()">Add</button></div>
+    <div class="loansTotals">
+      <span><span id="totalPaymentLabel">Total Monthly Payment</span>: <span id="loansTotalPayment">SAR 0</span></span>
+      <span><span id="totalBalanceLabel">Total Remaining Balance</span>: <span id="loansTotalBalance">SAR 0</span></span>
+    </div>
+  </div>
+</section>
+
 <!-- FOOTER -->
 <section id="footer">
 <style>
@@ -364,6 +395,12 @@
 
   var state = null;
   var currentMonthIndex = 0;
+  var viewingLoans = false; // true while the Loans tab (after Sep 2027) is open
+
+  var DEFAULT_LOANS = ["Tamara Loan", "Tabby Loan", "Dina Loan", "Other Loans"];
+  function defaultLoans(){
+    return DEFAULT_LOANS.map(function(n){ return { name: n, principal: 0, payment: 0, balance: 0 }; });
+  }
 
   // --- Language switch (English / Arabic), with flags, across every screen ---
   var LANG_KEY = "budget_tracker_lang";
@@ -437,7 +474,15 @@
       converterLoading: "Fetching live rates…",
       converterUpdated: "Live rate — last updated ",
       converterCached: "Offline — showing the last live rate from ",
-      converterErrorNoCache: "Couldn't fetch live rates, and none are cached yet."
+      converterErrorNoCache: "Couldn't fetch live rates, and none are cached yet.",
+      loansTabLabel: "Loans",
+      loansHeading: "Loans",
+      principalLabel: "Principal",
+      paymentLabel: "Payment/mo",
+      balanceLabel: "Balance",
+      addLoanPlaceholder: "Add loan...",
+      totalPaymentLabel: "Total Monthly Payment",
+      totalBalanceLabel: "Total Remaining Balance"
     },
     ar: {
       pageTitle: "متتبع الميزانية الشخصية 2027",
@@ -492,7 +537,15 @@
       converterLoading: "جارٍ جلب أسعار الصرف…",
       converterUpdated: "سعر مباشر — آخر تحديث ",
       converterCached: "غير متصل — يعرض آخر سعر مباشر من ",
-      converterErrorNoCache: "تعذر جلب أسعار الصرف المباشرة، ولا توجد أسعار محفوظة بعد."
+      converterErrorNoCache: "تعذر جلب أسعار الصرف المباشرة، ولا توجد أسعار محفوظة بعد.",
+      loansTabLabel: "القروض",
+      loansHeading: "القروض",
+      principalLabel: "المبلغ الأصلي",
+      paymentLabel: "القسط الشهري",
+      balanceLabel: "الرصيد المتبقي",
+      addLoanPlaceholder: "أضف قرضًا...",
+      totalPaymentLabel: "إجمالي الأقساط الشهرية",
+      totalBalanceLabel: "إجمالي الرصيد المتبقي"
     }
   };
 
@@ -539,6 +592,12 @@
     if(newIncomeEl) newIncomeEl.placeholder = t("addIncomePlaceholder");
     var newExpenseEl = document.getElementById("newExpenseName");
     if(newExpenseEl) newExpenseEl.placeholder = t("addExpensePlaceholder");
+    setText("loansHeading", "loansHeading");
+    setText("addLoanBtn", "addBtn");
+    setText("totalPaymentLabel", "totalPaymentLabel");
+    setText("totalBalanceLabel", "totalBalanceLabel");
+    var newLoanEl = document.getElementById("newLoanName");
+    if(newLoanEl) newLoanEl.placeholder = t("addLoanPlaceholder");
     var footerEl = document.getElementById("footerText");
     if(footerEl) footerEl.innerHTML = t("footerHtml");
     setText("converterHeading", "converterHeading");
@@ -566,6 +625,13 @@
   var SHEET_GID = 0;
   var RANGE_ALL = "'" + SHEET_TITLE + "'!A1:L100";
   var COLS = ["B","C","D","E","F","G","H","I","J","K"]; // Dec..Sep, aligned with MONTHS
+
+  // Loans tab: its own sheet ("Loans 2027"), columns A Name / B Principal / C Monthly Payment / D Remaining Balance
+  var LOANS_SHEET_TITLE = "Loans 2027";
+  var LOANS_SHEET_GID = 971526259;
+  var LOANS_RANGE_ALL = "'" + LOANS_SHEET_TITLE + "'!A1:D100";
+  var loanRowMap = {};  // loan name -> 1-based sheet row
+  var loanTotalRow = null;
 
   // OAuth 2.0 Web Client ID from Google Cloud Console (APIs & Services >
   // Credentials). Its authorized JavaScript origin must match this page's
@@ -601,12 +667,13 @@
   function defaultState(){
     var months = {};
     MONTHS.forEach(function(m){ months[m] = defaultMonthData(); });
-    return { months: months };
+    return { months: months, loans: defaultLoans() };
   }
 
   function normalize(parsed){
     if(parsed && parsed.months){
       MONTHS.forEach(function(m){ if(!parsed.months[m]) parsed.months[m] = defaultMonthData(); });
+      if(!parsed.loans || !parsed.loans.length) parsed.loans = defaultLoans();
       return parsed;
     }
     return defaultState();
@@ -689,7 +756,7 @@
   function applyParsed(parsed){
     sheetRowMap = parsed.rowMap;
     sheetMarkers = parsed.markers;
-    state = { months: parsed.months };
+    state = { months: parsed.months, loans: (state && state.loans) || defaultLoans() };
     if(parsed.fx){
       if(typeof parsed.fx.usdPerSar === "number") FX_USD_PER_SAR = parsed.fx.usdPerSar;
       if(typeof parsed.fx.egpPerSar === "number") FX_EGP_PER_SAR = parsed.fx.egpPerSar;
@@ -707,6 +774,89 @@
       renderAll();
     }).catch(function(){ /* keep whatever is on screen; the next poll will retry */ });
   }
+
+  // --- Loans tab: its own sheet tab ("Loans 2027"), parsed the same way as the budget sheet ---
+  function parseLoansGrid(values){
+    var loans = [];
+    var rowMap = {};
+    var totalRow = null;
+    (values || []).forEach(function(r, i){
+      if(i === 0) return; // header row
+      var rowNum = i + 1;
+      var a = (r && r[0] != null) ? String(r[0]).trim() : "";
+      if(!a) return;
+      if(a.toUpperCase() === "TOTAL"){ totalRow = rowNum; return; }
+      rowMap[a] = rowNum;
+      var num = function(raw){ return parseFloat(String(raw == null ? "0" : raw).replace(/,/g, "")) || 0; };
+      loans.push({ name: a, principal: num(r[1]), payment: num(r[2]), balance: num(r[3]) });
+    });
+    return { loans: loans, rowMap: rowMap, totalRow: totalRow };
+  }
+
+  function applyLoansParsed(parsed){
+    loanRowMap = parsed.rowMap;
+    loanTotalRow = parsed.totalRow;
+    if(!state) state = defaultState();
+    state.loans = parsed.loans.length ? parsed.loans : defaultLoans();
+    saveLocal();
+  }
+
+  function refetchLoansSheet(){
+    if(!sheetsApi) return Promise.resolve();
+    return sheetsApi.get_values({ spreadsheetId: SPREADSHEET_ID, range: LOANS_RANGE_ALL }).then(function(payload){
+      applyLoansParsed(parseLoansGrid(payload && payload.values));
+      renderLoans();
+    }).catch(function(){ /* keep whatever is on screen; the next poll will retry */ });
+  }
+
+  function refetchAll(){
+    return Promise.all([refetchSheet(), refetchLoansSheet()]);
+  }
+
+  // Writes one loan's field straight to its sheet cell.
+  function writeLoanCell(name, field, v){
+    var row = loanRowMap[name];
+    var colMap = { principal: "B", payment: "C", balance: "D" };
+    if(!usingSheets || !sheetsApi || !row || !colMap[field]){ setSyncBadge(usingSheets ? "error" : "local"); return; }
+    var range = "'" + LOANS_SHEET_TITLE + "'!" + colMap[field] + row;
+    setSyncBadge("saving");
+    sheetsApi.update_values({ spreadsheetId: SPREADSHEET_ID, range: range, values: [[v]] })
+      .then(function(){ setSyncBadge("synced"); })
+      .catch(function(){ setSyncBadge("error"); }); // local copy is still safe; next edit retries
+  }
+
+  window.addLoan = function(){
+    var inputEl = document.getElementById("newLoanName");
+    var name = (inputEl.value || "").trim();
+    inputEl.value = "";
+    if(!name) return;
+    if(loanRowMap.hasOwnProperty(name)) return;
+
+    if(!usingSheets || !sheetsApi){
+      state.loans = state.loans || [];
+      state.loans.push({ name: name, principal: 0, payment: 0, balance: 0 });
+      saveLocal();
+      renderLoans();
+      return;
+    }
+
+    if(!loanTotalRow) return;
+    setSyncBadge("saving");
+    sheetsApi.insert_dimension({
+      spreadsheetId: SPREADSHEET_ID, sheetId: LOANS_SHEET_GID, dimension: "ROWS",
+      startIndex: loanTotalRow - 1, endIndex: loanTotalRow, inheritFromBefore: true
+    }).then(function(){
+      var newRow = loanTotalRow; // the row vacated by the insert, just above the TOTAL row
+      return sheetsApi.update_values({
+        spreadsheetId: SPREADSHEET_ID,
+        range: "'" + LOANS_SHEET_TITLE + "'!A" + newRow + ":D" + newRow,
+        values: [[name, 0, 0, 0]]
+      });
+    }).then(function(){
+      setSyncBadge("synced");
+      return refetchLoansSheet();
+    }).catch(function(){ setSyncBadge("error"); });
+  };
 
   // Waits for the Google Identity Services script (loaded async in <head>) to be ready.
   function loadGis(){
@@ -840,7 +990,7 @@
 
   function startPolling(){
     if(pollTimer) clearInterval(pollTimer);
-    pollTimer = setInterval(function(){ refetchSheet(); }, POLL_MS);
+    pollTimer = setInterval(function(){ refetchAll(); }, POLL_MS);
   }
 
   // Called by the "Sign in with Google" button (a real click, so the
@@ -851,7 +1001,7 @@
       usingSheets = true;
       sheetsApi = sheetsApiImpl;
       setSyncBadge("saving");
-      return refetchSheet();
+      return refetchAll();
     }).then(function(){
       setSyncBadge("synced");
       startPolling();
@@ -887,7 +1037,7 @@
     requestToken({ prompt: "" }).then(function(){
       usingSheets = true;
       sheetsApi = sheetsApiImpl;
-      return refetchSheet();
+      return refetchAll();
     }).then(function(){
       setSyncBadge("synced");
       startPolling();
@@ -1117,11 +1267,90 @@
     row.innerHTML = "";
     MONTHS.forEach(function(m, i){
       var b = document.createElement("button");
-      b.className = "tab" + (i === currentMonthIndex ? " active" : "");
+      b.className = "tab" + ((!viewingLoans && i === currentMonthIndex) ? " active" : "");
       b.textContent = monthLabel(m);
-      b.onclick = function(){ currentMonthIndex = i; renderAll(); };
+      b.onclick = function(){ viewingLoans = false; currentMonthIndex = i; renderAll(); };
       row.appendChild(b);
     });
+    var loansBtn = document.createElement("button");
+    loansBtn.className = "tab" + (viewingLoans ? " active" : "");
+    loansBtn.textContent = t("loansTabLabel");
+    loansBtn.onclick = function(){ viewingLoans = true; renderAll(); };
+    row.appendChild(loansBtn);
+  }
+
+  // Shows the month view (summary + income/expense entry) or the Loans view, never both.
+  function updateViewVisibility(){
+    var summaryEl = document.getElementById("summary");
+    var entryEl = document.getElementById("entry");
+    var loansEl = document.getElementById("loansSection");
+    if(summaryEl) summaryEl.style.display = viewingLoans ? "none" : "";
+    if(entryEl) entryEl.style.display = viewingLoans ? "none" : "";
+    if(loansEl) loansEl.style.display = viewingLoans ? "" : "none";
+  }
+
+  function renderLoans(){
+    var container = document.getElementById("loansRows");
+    if(!container || !state) return;
+    container.innerHTML = "";
+    (state.loans || []).forEach(function(loan){
+      var row = document.createElement("div");
+      row.className = "loanRow";
+
+      var nameEl = document.createElement("div");
+      nameEl.className = "loanName";
+      nameEl.textContent = catLabel(loan.name);
+      row.appendChild(nameEl);
+
+      function field(key, labelKey, step){
+        var wrap = document.createElement("div");
+        wrap.className = "loanField";
+        var lab = document.createElement("span");
+        lab.className = "fLabel";
+        lab.textContent = t(labelKey);
+        wrap.appendChild(lab);
+        var input = document.createElement("input");
+        input.type = "number";
+        input.min = "0";
+        input.step = step;
+        input.value = loan[key] === 0 ? "" : loan[key];
+        input.placeholder = "0";
+        input.oninput = function(){
+          var v = parseFloat(input.value);
+          if(isNaN(v) || v < 0) v = 0;
+          loan[key] = v;
+          saveLocal();
+          renderLoanTotals();
+        };
+        input.onchange = function(){
+          var v = parseFloat(input.value);
+          if(isNaN(v) || v < 0) v = 0;
+          loan[key] = v;
+          saveLocal();
+          writeLoanCell(loan.name, key, v);
+        };
+        wrap.appendChild(input);
+        return wrap;
+      }
+      row.appendChild(field("principal", "principalLabel", "1"));
+      row.appendChild(field("payment", "paymentLabel", "0.01"));
+      row.appendChild(field("balance", "balanceLabel", "1"));
+
+      container.appendChild(row);
+    });
+    renderLoanTotals();
+  }
+
+  function renderLoanTotals(){
+    var totalPayment = 0, totalBalance = 0;
+    (state && state.loans || []).forEach(function(loan){
+      totalPayment += (parseFloat(loan.payment) || 0);
+      totalBalance += (parseFloat(loan.balance) || 0);
+    });
+    var pEl = document.getElementById("loansTotalPayment");
+    var bEl = document.getElementById("loansTotalBalance");
+    if(pEl) pEl.textContent = fmt(totalPayment);
+    if(bEl) bEl.textContent = fmt(totalBalance);
   }
 
   function renderRows(type){
@@ -1249,9 +1478,14 @@
 
   function renderAll(){
     renderTabs();
-    renderRows("income");
-    renderRows("expense");
-    renderSummary();
+    updateViewVisibility();
+    if(viewingLoans){
+      renderLoans();
+    } else {
+      renderRows("income");
+      renderRows("expense");
+      renderSummary();
+    }
     renderLanding();
   }
 
