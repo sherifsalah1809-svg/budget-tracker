@@ -1552,9 +1552,10 @@
   $("secCloseBtn").onclick = function(){ closeSecurityPanel(); };
 
   // Manual "Exit": lock the app right away, without waiting for the background timer.
+  // No confirmation needed — it's not destructive, you just unlock again with your password.
   window.exitApp = function(){
     if(!isLockEnabled()) return;
-    if(window.confirm(lt("exitConfirm"))){ startUnlockFlow(); }
+    startUnlockFlow();
   };
   if($("exitLabel")) $("exitLabel").textContent = lt("exitLabel");
 
