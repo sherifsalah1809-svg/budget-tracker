@@ -105,7 +105,6 @@
       <input type="password" id="lockUnlockPass" class="lockInput" placeholder="Password" autocomplete="current-password">
       <div class="lockError" id="lockUnlockError"></div>
       <button type="button" class="lockBtn lockBtnSecondary" id="lockUnlockPassBtn">Unlock</button>
-      <div class="lockSkip" id="lockForgotLink">Forgot password?</div>
     </div>
   </div>
 </div>
@@ -1310,10 +1309,9 @@
       bioOfferTitle:"Enable Face ID?", bioOfferSub:"Unlock faster next time using Face ID or Touch ID on this device.",
       bioEnable:"Enable Face ID", bioSkip:"Skip",
       unlockTitle:"Welcome back", unlockSub:"Unlock to continue", faceIdBtn:"Unlock with Face ID", divider:"or",
-      passPlaceholderUnlock:"Password", unlockBtn:"Unlock", forgot:"Forgot password?",
+      passPlaceholderUnlock:"Password", unlockBtn:"Unlock",
       errShort:"Password must be at least 4 characters.", errMismatch:"Passwords don't match.",
       errWrong:"Incorrect password.", errBioFailed:"Face ID / Touch ID failed or was cancelled.",
-      resetConfirm:"This clears your saved password and Face ID on this device only — your budget data in Google Sheets is safe. Set a new password now?",
       secTitle:"Security", secStatusOn:"App lock is on.", secStatusBioOn:" Face ID / Touch ID is enabled.", secStatusBioOff:" Face ID / Touch ID is not enabled.",
       secChangePass:"Change password", secEnableBio:"Enable Face ID", secDisableBio:"Disable Face ID",
       secDisableLock:"Turn off app lock", secClose:"Close", secSavePass:"Save new password",
@@ -1326,10 +1324,9 @@
       bioOfferTitle:"تفعيل Face ID؟", bioOfferSub:"افتح التطبيق بشكل أسرع باستخدام Face ID أو Touch ID على هذا الجهاز.",
       bioEnable:"تفعيل Face ID", bioSkip:"تخطي",
       unlockTitle:"مرحبًا بعودتك", unlockSub:"افتح القفل للمتابعة", faceIdBtn:"فتح باستخدام Face ID", divider:"أو",
-      passPlaceholderUnlock:"كلمة المرور", unlockBtn:"فتح", forgot:"هل نسيت كلمة المرور؟",
+      passPlaceholderUnlock:"كلمة المرور", unlockBtn:"فتح",
       errShort:"يجب ألا تقل كلمة المرور عن 4 أحرف.", errMismatch:"كلمتا المرور غير متطابقتين.",
       errWrong:"كلمة المرور غير صحيحة.", errBioFailed:"فشل Face ID / Touch ID أو تم إلغاؤه.",
-      resetConfirm:"سيؤدي هذا لمسح كلمة المرور وFace ID المحفوظين على هذا الجهاز فقط — بياناتك في جوجل شيتس آمنة. هل تريد تعيين كلمة مرور جديدة الآن؟",
       secTitle:"الأمان", secStatusOn:"قفل التطبيق مفعّل.", secStatusBioOn:" Face ID / Touch ID مفعّل.", secStatusBioOff:" Face ID / Touch ID غير مفعّل.",
       secChangePass:"تغيير كلمة المرور", secEnableBio:"تفعيل Face ID", secDisableBio:"إلغاء تفعيل Face ID",
       secDisableLock:"إيقاف قفل التطبيق", secClose:"إغلاق", secSavePass:"حفظ كلمة المرور الجديدة",
@@ -1409,7 +1406,6 @@
     $("lockDividerText").textContent = lt("divider");
     $("lockUnlockPass").placeholder = lt("passPlaceholderUnlock");
     $("lockUnlockPassBtn").textContent = lt("unlockBtn");
-    $("lockForgotLink").textContent = lt("forgot");
     $("menuSecurityLabel").textContent = lt("menuSecurity");
   }
 
@@ -1474,13 +1470,6 @@
     });
   }
 
-  function handleForgotPassword(){
-    if(window.confirm(lt("resetConfirm"))){
-      removeLS(K_HASH); removeLS(K_SALT); removeLS(K_ENABLED); removeLS(K_WEBAUTHN_ID);
-      startSetupFlow();
-    }
-  }
-
   function startUnlockFlow(){
     applyLockLangUI(); showOverlay(); showPane("lockUnlockPane");
     $("lockUnlockPass").value = ""; setError("lockUnlockError","");
@@ -1520,7 +1509,6 @@
   $("lockFaceIdBtn").onclick = function(){ attemptBiometricUnlock(); };
   $("lockUnlockPassBtn").onclick = function(){ attemptPasswordUnlock(); };
   $("lockUnlockPass").addEventListener("keydown", function(e){ if(e.key==="Enter") attemptPasswordUnlock(); });
-  $("lockForgotLink").onclick = function(){ handleForgotPassword(); };
 
   $("profileChip").addEventListener("click", function(e){
     e.stopPropagation();
