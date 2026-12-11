@@ -50,9 +50,89 @@
   #langSwitch{display:flex;gap:4px;background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:4px;box-shadow:0 2px 8px rgba(0,0,0,.08);}
   #langSwitch button{border:none;background:none;padding:6px 10px;border-radius:999px;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--muted);display:flex;align-items:center;gap:5px;}
   #langSwitch button.active{background:var(--accent-soft);color:var(--accent);}
+
+  /* APP LOCK: password + Face ID / Touch ID gate, and the Security settings panel */
+  .profileChip{cursor:pointer;position:relative;}
+  .profileMenu{position:absolute;top:calc(100% + 8px);inset-inline-start:0;background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:6px;min-width:170px;z-index:101;}
+  .profileMenu button{width:100%;text-align:start;background:none;border:none;padding:9px 12px;border-radius:8px;font-size:13.5px;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:8px;}
+  .profileMenu button:hover{background:var(--bg);}
+  .lockOverlay{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;}
+  .lockCard{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:28px 24px;box-shadow:0 8px 30px rgba(0,0,0,.12);text-align:center;}
+  .lockIcon{font-size:34px;margin-bottom:6px;}
+  .lockCard h2{margin:0 0 6px;font-size:18px;color:var(--text);}
+  .lockSub{margin:0 0 18px;font-size:13px;color:var(--muted);line-height:1.5;}
+  .lockInput{width:100%;padding:11px 12px;margin-bottom:10px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-size:15px;}
+  .lockBtn{width:100%;padding:11px 12px;margin-bottom:10px;border-radius:10px;border:none;font-size:14.5px;font-weight:600;cursor:pointer;}
+  .lockBtnPrimary{background:var(--accent);color:#fff;}
+  .lockBtnSecondary{background:var(--accent-soft);color:var(--accent);}
+  .lockBtnDanger{background:var(--expense-soft);color:var(--expense);}
+  .lockDivider{font-size:12px;color:var(--muted);margin:2px 0 12px;}
+  .lockError{font-size:12.5px;color:var(--expense);margin:-2px 0 10px;min-height:1px;}
+  .lockSkip{font-size:12.5px;color:var(--muted);cursor:pointer;text-decoration:underline;margin-top:4px;}
 </style>
 </head>
 <body>
+
+<!-- APP LOCK: password + Face ID / Touch ID gate. Covers everything until unlocked. -->
+<div id="lockOverlay" class="lockOverlay" style="display:none;">
+  <div class="lockCard">
+    <div class="lockIcon">🔒</div>
+
+    <!-- First-run setup: create a password -->
+    <div id="lockSetupPane">
+      <h2 id="lockSetupTitle">Secure this app</h2>
+      <p class="lockSub" id="lockSetupSub">Set a password to protect your budget.</p>
+      <input type="password" id="lockSetupPass" class="lockInput" placeholder="New password" autocomplete="new-password">
+      <input type="password" id="lockSetupPass2" class="lockInput" placeholder="Confirm password" autocomplete="new-password">
+      <div class="lockError" id="lockSetupError"></div>
+      <button type="button" class="lockBtn lockBtnPrimary" id="lockSetupSaveBtn">Set password</button>
+      <div class="lockSkip" id="lockSetupSkip">Not now</div>
+    </div>
+
+    <!-- Biometric enrollment offer, shown right after the password is set -->
+    <div id="lockBiometricOfferPane" style="display:none;">
+      <h2 id="lockBioOfferTitle">Enable Face ID?</h2>
+      <p class="lockSub" id="lockBioOfferSub">Unlock faster next time.</p>
+      <div class="lockError" id="lockBioOfferError"></div>
+      <button type="button" class="lockBtn lockBtnPrimary" id="lockBioOfferEnableBtn">Enable Face ID</button>
+      <div class="lockSkip" id="lockBioOfferSkip">Skip</div>
+    </div>
+
+    <!-- Returning: unlock screen -->
+    <div id="lockUnlockPane" style="display:none;">
+      <h2 id="lockUnlockTitle">Welcome back</h2>
+      <p class="lockSub" id="lockUnlockSub">Unlock to continue</p>
+      <button type="button" class="lockBtn lockBtnPrimary" id="lockFaceIdBtn">👁 Unlock with Face ID</button>
+      <div class="lockDivider" id="lockDividerText">or</div>
+      <input type="password" id="lockUnlockPass" class="lockInput" placeholder="Password" autocomplete="current-password">
+      <div class="lockError" id="lockUnlockError"></div>
+      <button type="button" class="lockBtn lockBtnSecondary" id="lockUnlockPassBtn">Unlock</button>
+      <div class="lockSkip" id="lockForgotLink">Forgot password?</div>
+    </div>
+  </div>
+</div>
+
+<!-- SECURITY SETTINGS panel: change password, toggle Face ID, turn off the lock -->
+<div id="securityOverlay" class="lockOverlay" style="display:none;">
+  <div class="lockCard">
+    <div class="lockIcon">🔒</div>
+    <h2 id="secTitle">Security</h2>
+    <p class="lockSub" id="secStatusText"></p>
+    <div id="secMainButtons">
+      <button type="button" class="lockBtn lockBtnSecondary" id="secChangePassBtn">Change password</button>
+      <button type="button" class="lockBtn lockBtnSecondary" id="secBioToggleBtn">Enable Face ID</button>
+      <button type="button" class="lockBtn lockBtnDanger" id="secDisableLockBtn">Turn off app lock</button>
+    </div>
+    <div id="secChangePassForm" style="display:none;">
+      <input type="password" id="secNewPass" class="lockInput" placeholder="New password" autocomplete="new-password">
+      <input type="password" id="secNewPass2" class="lockInput" placeholder="Confirm new password" autocomplete="new-password">
+      <div class="lockError" id="secChangePassError"></div>
+      <button type="button" class="lockBtn lockBtnPrimary" id="secChangePassSaveBtn">Save new password</button>
+    </div>
+    <div class="lockError" id="secGeneralError"></div>
+    <div class="lockSkip" id="secCloseBtn">Close</div>
+  </div>
+</div>
 
 <!-- TOP BAR: profile chip + language switch (visible on every screen) -->
 <div id="topBar">
@@ -60,6 +140,9 @@
     <img src="data:image/jpeg;base64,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" alt="Sherif Salah">
     <span class="profileName" id="profileName">Sherif Salah</span>
     <span class="chev">⌄</span>
+    <div class="profileMenu" id="profileMenu" style="display:none;">
+      <button type="button" id="menuSecurityBtn">🔒 <span id="menuSecurityLabel">Security</span></button>
+    </div>
   </div>
   <div id="langSwitch">
     <button type="button" data-lang="en" onclick="setLang('en')">🇬🇧 EN</button>
@@ -1216,6 +1299,273 @@
   applyLangUI();
   initStorage(renderAll);
   initConverter();
+})();
+</script>
+
+<!-- APP LOCK logic: password + Face ID / Touch ID. Self-contained; only needs localStorage + DOM. -->
+<script>
+(function(){
+  var LANG_KEY = "budget_tracker_lang";
+  function lang(){ try{ return localStorage.getItem(LANG_KEY) || "en"; }catch(e){ return "en"; } }
+
+  var LOCK_T = {
+    en: {
+      setupTitle:"Secure this app", setupSub:"Set a password to protect your budget. You can also unlock with Face ID or Touch ID on this device.",
+      passPlaceholder:"New password", pass2Placeholder:"Confirm password", setupSave:"Set password", setupSkip:"Not now",
+      bioOfferTitle:"Enable Face ID?", bioOfferSub:"Unlock faster next time using Face ID or Touch ID on this device.",
+      bioEnable:"Enable Face ID", bioSkip:"Skip",
+      unlockTitle:"Welcome back", unlockSub:"Unlock to continue", faceIdBtn:"Unlock with Face ID", divider:"or",
+      passPlaceholderUnlock:"Password", unlockBtn:"Unlock", forgot:"Forgot password?",
+      errShort:"Password must be at least 4 characters.", errMismatch:"Passwords don't match.",
+      errWrong:"Incorrect password.", errBioFailed:"Face ID / Touch ID failed or was cancelled.",
+      resetConfirm:"This clears your saved password and Face ID on this device only — your budget data in Google Sheets is safe. Set a new password now?",
+      secTitle:"Security", secStatusOn:"App lock is on.", secStatusBioOn:" Face ID / Touch ID is enabled.", secStatusBioOff:" Face ID / Touch ID is not enabled.",
+      secChangePass:"Change password", secEnableBio:"Enable Face ID", secDisableBio:"Disable Face ID",
+      secDisableLock:"Turn off app lock", secClose:"Close", secSavePass:"Save new password",
+      secDisableConfirm:"Turn off the password and Face ID lock for this app?", menuSecurity:"Security"
+    },
+    ar: {
+      setupTitle:"تأمين التطبيق", setupSub:"عيّن كلمة مرور لحماية ميزانيتك. يمكنك أيضًا الفتح باستخدام Face ID أو Touch ID على هذا الجهاز.",
+      passPlaceholder:"كلمة مرور جديدة", pass2Placeholder:"تأكيد كلمة المرور", setupSave:"تعيين كلمة المرور", setupSkip:"ليس الآن",
+      bioOfferTitle:"تفعيل Face ID؟", bioOfferSub:"افتح التطبيق بشكل أسرع باستخدام Face ID أو Touch ID على هذا الجهاز.",
+      bioEnable:"تفعيل Face ID", bioSkip:"تخطي",
+      unlockTitle:"مرحبًا بعودتك", unlockSub:"افتح القفل للمتابعة", faceIdBtn:"فتح باستخدام Face ID", divider:"أو",
+      passPlaceholderUnlock:"كلمة المرور", unlockBtn:"فتح", forgot:"هل نسيت كلمة المرور؟",
+      errShort:"يجب ألا تقل كلمة المرور عن 4 أحرف.", errMismatch:"كلمتا المرور غير متطابقتين.",
+      errWrong:"كلمة المرور غير صحيحة.", errBioFailed:"فشل Face ID / Touch ID أو تم إلغاؤه.",
+      resetConfirm:"سيؤدي هذا لمسح كلمة المرور وFace ID المحفوظين على هذا الجهاز فقط — بياناتك في جوجل شيتس آمنة. هل تريد تعيين كلمة مرور جديدة الآن؟",
+      secTitle:"الأمان", secStatusOn:"قفل التطبيق مفعّل.", secStatusBioOn:" Face ID / Touch ID مفعّل.", secStatusBioOff:" Face ID / Touch ID غير مفعّل.",
+      secChangePass:"تغيير كلمة المرور", secEnableBio:"تفعيل Face ID", secDisableBio:"إلغاء تفعيل Face ID",
+      secDisableLock:"إيقاف قفل التطبيق", secClose:"إغلاق", secSavePass:"حفظ كلمة المرور الجديدة",
+      secDisableConfirm:"هل تريد إيقاف قفل كلمة المرور وFace ID لهذا التطبيق؟", menuSecurity:"الأمان"
+    }
+  };
+  function lt(key){ return (LOCK_T[lang()] && LOCK_T[lang()][key]) || LOCK_T.en[key]; }
+
+  var K_HASH = "budget_tracker_lock_hash";
+  var K_SALT = "budget_tracker_lock_salt";
+  var K_ENABLED = "budget_tracker_lock_enabled";
+  var K_WEBAUTHN_ID = "budget_tracker_webauthn_id";
+
+  function getLS(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function setLS(k,v){ try{ localStorage.setItem(k,v); }catch(e){ /* best effort only */ } }
+  function removeLS(k){ try{ localStorage.removeItem(k); }catch(e){ /* best effort only */ } }
+
+  function bufToB64(buf){
+    var bytes = new Uint8Array(buf), bin = "";
+    for(var i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function b64ToBuf(b64){
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
+  function randomBuf(len){
+    var a = new Uint8Array(len);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    return a;
+  }
+  function concatBuffers(a,b){
+    var au=new Uint8Array(a), bu=new Uint8Array(b), out=new Uint8Array(au.length+bu.length);
+    out.set(au,0); out.set(bu,au.length);
+    return out.buffer;
+  }
+  function hashPassword(password, saltB64){
+    var enc = new TextEncoder();
+    var salt = saltB64 ? b64ToBuf(saltB64) : randomBuf(16).buffer;
+    return crypto.subtle.digest("SHA-256", concatBuffers(salt, enc.encode(password).buffer)).then(function(digest){
+      return { hash: bufToB64(digest), salt: bufToB64(salt) };
+    });
+  }
+
+  function isLockEnabled(){ return getLS(K_ENABLED) === "1"; }
+  function hasBiometric(){ return !!getLS(K_WEBAUTHN_ID); }
+  function platformAuthAvailable(){
+    return (window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)
+      ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable() : Promise.resolve(false);
+  }
+
+  function $(id){ return document.getElementById(id); }
+  function showOverlay(){ $("lockOverlay").style.display = "flex"; }
+  function hideOverlay(){ $("lockOverlay").style.display = "none"; }
+  function showPane(id){
+    ["lockSetupPane","lockBiometricOfferPane","lockUnlockPane"].forEach(function(p){
+      $(p).style.display = (p===id) ? "block" : "none";
+    });
+  }
+  function setError(id, msg){ var el=$(id); if(el) el.textContent = msg || ""; }
+
+  function applyLockLangUI(){
+    $("lockSetupTitle").textContent = lt("setupTitle");
+    $("lockSetupSub").textContent = lt("setupSub");
+    $("lockSetupPass").placeholder = lt("passPlaceholder");
+    $("lockSetupPass2").placeholder = lt("pass2Placeholder");
+    $("lockSetupSaveBtn").textContent = lt("setupSave");
+    $("lockSetupSkip").textContent = lt("setupSkip");
+    $("lockBioOfferTitle").textContent = lt("bioOfferTitle");
+    $("lockBioOfferSub").textContent = lt("bioOfferSub");
+    $("lockBioOfferEnableBtn").textContent = lt("bioEnable");
+    $("lockBioOfferSkip").textContent = lt("bioSkip");
+    $("lockUnlockTitle").textContent = lt("unlockTitle");
+    $("lockUnlockSub").textContent = lt("unlockSub");
+    $("lockFaceIdBtn").textContent = "👁 " + lt("faceIdBtn");
+    $("lockDividerText").textContent = lt("divider");
+    $("lockUnlockPass").placeholder = lt("passPlaceholderUnlock");
+    $("lockUnlockPassBtn").textContent = lt("unlockBtn");
+    $("lockForgotLink").textContent = lt("forgot");
+    $("menuSecurityLabel").textContent = lt("menuSecurity");
+  }
+
+  function startSetupFlow(){
+    applyLockLangUI(); showOverlay(); showPane("lockSetupPane");
+    $("lockSetupPass").value = ""; $("lockSetupPass2").value = "";
+    setError("lockSetupError","");
+  }
+
+  function offerBiometric(){
+    platformAuthAvailable().then(function(avail){
+      if(avail){
+        applyLockLangUI(); showPane("lockBiometricOfferPane"); setError("lockBioOfferError","");
+      } else {
+        hideOverlay();
+      }
+    });
+  }
+
+  function enrollBiometric(fromSetup){
+    var userId = randomBuf(16), challenge = randomBuf(32);
+    navigator.credentials.create({
+      publicKey: {
+        challenge: challenge,
+        rp: { name: "Personal Budget Tracker" },
+        user: { id: userId, name: "sherifsalah1809@gmail.com", displayName: "Sherif Salah" },
+        pubKeyCredParams: [{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+        authenticatorSelection: { authenticatorAttachment:"platform", userVerification:"required", residentKey:"preferred" },
+        timeout: 60000
+      }
+    }).then(function(cred){
+      setLS(K_WEBAUTHN_ID, bufToB64(cred.rawId));
+      if(fromSetup){ hideOverlay(); } else { renderSecurityPanel(); }
+    }).catch(function(){
+      if(fromSetup){ setError("lockBioOfferError", lt("errBioFailed")); } else { setError("secGeneralError", lt("errBioFailed")); }
+    });
+  }
+
+  function attemptBiometricUnlock(){
+    var credId = getLS(K_WEBAUTHN_ID);
+    if(!credId) return;
+    setError("lockUnlockError","");
+    navigator.credentials.get({
+      publicKey: {
+        challenge: randomBuf(32),
+        allowCredentials: [{ id: b64ToBuf(credId), type: "public-key" }],
+        userVerification: "required",
+        timeout: 60000
+      }
+    }).then(function(){ hideOverlay(); }).catch(function(){
+      setError("lockUnlockError", lt("errBioFailed"));
+    });
+  }
+
+  function attemptPasswordUnlock(){
+    var pass = $("lockUnlockPass").value;
+    var salt = getLS(K_SALT), storedHash = getLS(K_HASH);
+    if(!storedHash){ hideOverlay(); return; }
+    hashPassword(pass, salt).then(function(res){
+      if(res.hash === storedHash){ $("lockUnlockPass").value = ""; hideOverlay(); }
+      else { setError("lockUnlockError", lt("errWrong")); }
+    });
+  }
+
+  function handleForgotPassword(){
+    if(window.confirm(lt("resetConfirm"))){
+      removeLS(K_HASH); removeLS(K_SALT); removeLS(K_ENABLED); removeLS(K_WEBAUTHN_ID);
+      startSetupFlow();
+    }
+  }
+
+  function startUnlockFlow(){
+    applyLockLangUI(); showOverlay(); showPane("lockUnlockPane");
+    $("lockUnlockPass").value = ""; setError("lockUnlockError","");
+    var bio = hasBiometric();
+    $("lockFaceIdBtn").style.display = bio ? "block" : "none";
+    $("lockDividerText").style.display = bio ? "block" : "none";
+    if(bio){ setTimeout(attemptBiometricUnlock, 250); }
+  }
+
+  function renderSecurityPanel(){
+    $("secTitle").textContent = lt("secTitle");
+    $("secStatusText").textContent = lt("secStatusOn") + (hasBiometric() ? lt("secStatusBioOn") : lt("secStatusBioOff"));
+    $("secChangePassBtn").textContent = lt("secChangePass");
+    $("secBioToggleBtn").textContent = hasBiometric() ? lt("secDisableBio") : lt("secEnableBio");
+    $("secDisableLockBtn").textContent = lt("secDisableLock");
+    $("secCloseBtn").textContent = lt("secClose");
+    $("secChangePassSaveBtn").textContent = lt("secSavePass");
+    $("secChangePassForm").style.display = "none";
+    $("secNewPass").value = ""; $("secNewPass2").value = "";
+    setError("secChangePassError",""); setError("secGeneralError","");
+  }
+  function openSecurityPanel(){ renderSecurityPanel(); $("securityOverlay").style.display = "flex"; $("profileMenu").style.display = "none"; }
+  function closeSecurityPanel(){ $("securityOverlay").style.display = "none"; }
+
+  // ---- wire up buttons ----
+  $("lockSetupSaveBtn").onclick = function(){
+    var p1 = $("lockSetupPass").value, p2 = $("lockSetupPass2").value;
+    if(p1.length < 4){ setError("lockSetupError", lt("errShort")); return; }
+    if(p1 !== p2){ setError("lockSetupError", lt("errMismatch")); return; }
+    hashPassword(p1).then(function(res){
+      setLS(K_HASH, res.hash); setLS(K_SALT, res.salt); setLS(K_ENABLED, "1");
+      offerBiometric();
+    });
+  };
+  $("lockSetupSkip").onclick = function(){ hideOverlay(); };
+  $("lockBioOfferEnableBtn").onclick = function(){ enrollBiometric(true); };
+  $("lockBioOfferSkip").onclick = function(){ hideOverlay(); };
+  $("lockFaceIdBtn").onclick = function(){ attemptBiometricUnlock(); };
+  $("lockUnlockPassBtn").onclick = function(){ attemptPasswordUnlock(); };
+  $("lockUnlockPass").addEventListener("keydown", function(e){ if(e.key==="Enter") attemptPasswordUnlock(); });
+  $("lockForgotLink").onclick = function(){ handleForgotPassword(); };
+
+  $("profileChip").addEventListener("click", function(e){
+    e.stopPropagation();
+    var menu = $("profileMenu");
+    menu.style.display = (menu.style.display === "block") ? "none" : "block";
+  });
+  document.addEventListener("click", function(){ $("profileMenu").style.display = "none"; });
+  $("menuSecurityBtn").onclick = function(e){ e.stopPropagation(); openSecurityPanel(); };
+
+  $("secChangePassBtn").onclick = function(){ $("secChangePassForm").style.display = "block"; };
+  $("secChangePassSaveBtn").onclick = function(){
+    var p1 = $("secNewPass").value, p2 = $("secNewPass2").value;
+    if(p1.length < 4){ setError("secChangePassError", lt("errShort")); return; }
+    if(p1 !== p2){ setError("secChangePassError", lt("errMismatch")); return; }
+    hashPassword(p1).then(function(res){
+      setLS(K_HASH, res.hash); setLS(K_SALT, res.salt); setLS(K_ENABLED, "1");
+      $("secChangePassForm").style.display = "none"; $("secNewPass").value=""; $("secNewPass2").value="";
+    });
+  };
+  $("secBioToggleBtn").onclick = function(){
+    if(hasBiometric()){ removeLS(K_WEBAUTHN_ID); renderSecurityPanel(); } else { enrollBiometric(false); }
+  };
+  $("secDisableLockBtn").onclick = function(){
+    if(window.confirm(lt("secDisableConfirm"))){
+      removeLS(K_HASH); removeLS(K_SALT); removeLS(K_ENABLED); removeLS(K_WEBAUTHN_ID);
+      closeSecurityPanel();
+    }
+  };
+  $("secCloseBtn").onclick = function(){ closeSecurityPanel(); };
+
+  // ---- boot ----
+  if(!isLockEnabled()){ startSetupFlow(); } else { startUnlockFlow(); }
+
+  // Re-lock when the app is reopened after being backgrounded for a while (phone lock, app switch, new tab).
+  var hiddenAt = null;
+  var RELOCK_AFTER_MS = 30000;
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden){ hiddenAt = Date.now(); }
+    else if(isLockEnabled() && hiddenAt && (Date.now() - hiddenAt) > RELOCK_AFTER_MS){ startUnlockFlow(); }
+  });
 })();
 </script>
 </body>
