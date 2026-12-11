@@ -86,7 +86,6 @@
       <input type="password" id="lockSetupPass2" class="lockInput" placeholder="Confirm password" autocomplete="new-password">
       <div class="lockError" id="lockSetupError"></div>
       <button type="button" class="lockBtn lockBtnPrimary" id="lockSetupSaveBtn">Set password</button>
-      <div class="lockSkip" id="lockSetupSkip">Not now</div>
     </div>
 
     <!-- Biometric enrollment offer, shown right after the password is set -->
@@ -1402,7 +1401,6 @@
     $("lockSetupPass").placeholder = lt("passPlaceholder");
     $("lockSetupPass2").placeholder = lt("pass2Placeholder");
     $("lockSetupSaveBtn").textContent = lt("setupSave");
-    $("lockSetupSkip").textContent = lt("setupSkip");
     $("lockBioOfferTitle").textContent = lt("bioOfferTitle");
     $("lockBioOfferSub").textContent = lt("bioOfferSub");
     $("lockBioOfferEnableBtn").textContent = lt("bioEnable");
@@ -1519,7 +1517,6 @@
       offerBiometric();
     });
   };
-  $("lockSetupSkip").onclick = function(){ hideOverlay(); };
   $("lockBioOfferEnableBtn").onclick = function(){ enrollBiometric(true); };
   $("lockBioOfferSkip").onclick = function(){ hideOverlay(); };
   $("lockFaceIdBtn").onclick = function(){ attemptBiometricUnlock(); };
