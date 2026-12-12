@@ -372,6 +372,10 @@
   #wishlistSection .wishRow{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);}
   #wishlistSection .wishRow:last-child{border-bottom:none;}
   #wishlistSection .wishBar{width:4px;height:32px;border-radius:3px;flex-shrink:0;}
+  #wishlistSection .wishThumb{width:36px;height:36px;border-radius:8px;flex-shrink:0;overflow:hidden;background:var(--bg);}
+  #wishlistSection .wishThumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  #wishlistSection .wishThumb.wishThumbEmpty{display:flex;align-items:center;justify-content:center;border:1px dashed var(--border);color:var(--muted);font-size:15px;}
+  #wishlistSection .wishThumb.wishThumbEmpty::after{content:"🖼";opacity:.6;}
   #wishlistSection .wishNameCol{flex:1;min-width:0;}
   #wishlistSection .wishRowName{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   #wishlistSection .wishMeta{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -966,7 +970,7 @@
   // after the last used row.
   var WISHLIST_SHEET_TITLE = "Wishlist 2027";
   var WISHLIST_SHEET_GID = 2130740504;
-  var WISHLIST_RANGE_ALL = "'" + WISHLIST_SHEET_TITLE + "'!A1:H300";
+  var WISHLIST_RANGE_ALL = "'" + WISHLIST_SHEET_TITLE + "'!A1:I300";
   var wishRowMap = {}; // item name -> 1-based sheet row
 
   // OAuth 2.0 Web Client ID from Google Cloud Console (APIs & Services >
@@ -1204,7 +1208,8 @@
         notes: str(r[4]),
         status: str(r[5]) || "Wanted",
         dateAdded: str(r[6]),
-        dateBought: str(r[7])
+        dateBought: str(r[7]),
+        imageUrl: str(r[8])
       });
     });
     return { items: items, rowMap: rowMap };
@@ -1240,8 +1245,8 @@
   function writeWishlistRow(row, item){
     return sheetsApi.update_values({
       spreadsheetId: SPREADSHEET_ID,
-      range: "'" + WISHLIST_SHEET_TITLE + "'!A" + row + ":H" + row,
-      values: [[item.name, item.price, item.priority, item.link, item.notes, item.status, item.dateAdded, item.dateBought]]
+      range: "'" + WISHLIST_SHEET_TITLE + "'!A" + row + ":I" + row,
+      values: [[item.name, item.price, item.priority, item.link, item.notes, item.status, item.dateAdded, item.dateBought, item.imageUrl || ""]]
     });
   }
 
@@ -1898,6 +1903,7 @@
   // delete confirmation, and which item (if any) the Add/Edit modal is
   // currently editing — null means the modal is in "add new" mode.
   var wishDeleteConfirming = {};
+  var wishImageAttempted = {}; // session-only: avoid refetching a failed/pending photo on every re-render
   var wishEditingName = null;
 
   function renderLoans(){
@@ -2262,6 +2268,22 @@
     bar.style.background = PRIORITY_BAR_COLOR[item.priority] || PRIORITY_BAR_COLOR.Medium;
     row.appendChild(bar);
 
+    var thumb = document.createElement("div");
+    thumb.className = "wishThumb";
+    if(item.imageUrl){
+      var img = document.createElement("img");
+      img.src = item.imageUrl;
+      img.alt = "";
+      img.loading = "lazy";
+      // A broken/expired image URL falls back to the placeholder look rather
+      // than showing a broken-image icon.
+      img.onerror = function(){ thumb.classList.add("wishThumbEmpty"); thumb.removeChild(img); };
+      thumb.appendChild(img);
+    } else {
+      thumb.classList.add("wishThumbEmpty");
+    }
+    row.appendChild(thumb);
+
     var nameCol = document.createElement("div");
     nameCol.className = "wishNameCol";
     var nameEl = document.createElement("div");
@@ -2400,6 +2422,16 @@
     }
     if(boughtCountEl) boughtCountEl.textContent = String(bought.length);
 
+    // Backfill photos for items that have a link but no image yet (loaded
+    // from the sheet, or added before this feature existed) — once per item
+    // per page load, so a site that blocks us isn't retried every re-render.
+    items.forEach(function(item){
+      if(item.link && !item.imageUrl && !wishImageAttempted[item.name]){
+        wishImageAttempted[item.name] = true;
+        refreshWishImage(item);
+      }
+    });
+
     var totalItemsEl = document.getElementById("wishTotalItems");
     var totalValueEl = document.getElementById("wishTotalValue");
     var highValueEl = document.getElementById("wishHighPriorityValue");
@@ -2478,11 +2510,17 @@
       var existing = (state.wishlist || []).filter(function(i){ return i.name === wishEditingName; })[0];
       if(!existing) return;
       var oldName = existing.name;
+      var oldLink = existing.link;
       existing.name = name;
       existing.price = price;
       existing.priority = priority;
       existing.link = link;
       existing.notes = notes;
+      if(link !== oldLink){
+        existing.imageUrl = ""; // link changed: drop the stale photo until refetched
+        delete wishImageAttempted[oldName];
+        if(link) wishImageAttempted[name] = true; // claimed here, not by renderWishlist's backfill below
+      }
       closeAddWishModal();
       saveLocal();
       renderWishlist();
@@ -2495,16 +2533,18 @@
             .catch(function(){ setSyncBadge("error"); });
         }
       }
+      if(link && link !== oldLink) refreshWishImage(existing);
       return;
     }
 
     if((state.wishlist || []).some(function(i){ return i.name === name; })) return; // duplicate name, ignore
     var newItem = {
       name: name, price: price, priority: priority, link: link, notes: notes,
-      status: "Wanted", dateAdded: todayIso, dateBought: ""
+      status: "Wanted", dateAdded: todayIso, dateBought: "", imageUrl: ""
     };
     state.wishlist = state.wishlist || [];
     state.wishlist.push(newItem);
+    if(link) wishImageAttempted[name] = true; // claimed here, not by renderWishlist's backfill below
     closeAddWishModal();
     saveLocal();
     renderWishlist();
@@ -2516,7 +2556,38 @@
       writeWishlistRow(newRow, newItem).then(function(){ setSyncBadge("synced"); })
         .catch(function(){ setSyncBadge("error"); });
     }
+    if(link) refreshWishImage(newItem);
   };
+
+  // Best-effort: try to pull a preview photo for an item from its product
+  // link. Many stores block cross-site scraping, so this silently gives up
+  // (leaving imageUrl empty, which shows the generic placeholder) rather than
+  // surfacing an error — it's a nice-to-have, not something to block on.
+  function fetchWishImage(url){
+    if(!url) return Promise.resolve("");
+    var api = "https://api.microlink.io/?url=" + encodeURIComponent(url) + "&meta=false&palette=false";
+    return fetch(api).then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(data){
+        if(!data || data.status !== "success" || !data.data) return "";
+        var pic = data.data.image || data.data.logo;
+        return (pic && pic.url) || "";
+      })
+      .catch(function(){ return ""; });
+  }
+
+  function refreshWishImage(item){
+    wishImageAttempted[item.name] = true;
+    fetchWishImage(item.link).then(function(url){
+      if(!url || item.imageUrl === url) return;
+      item.imageUrl = url;
+      saveLocal();
+      renderWishlist();
+      if(usingSheets && sheetsApi){
+        var row = wishRowMap[item.name];
+        if(row) writeWishlistRow(row, item).catch(function(){});
+      }
+    });
+  }
 
   // Marks an item bought/not-bought: flips its status (and bought date),
   // writes the whole row back, no modal needed.
