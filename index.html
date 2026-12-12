@@ -289,8 +289,18 @@
   #loansSection .loansGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
   #loansSection .loanCard{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px;}
   #loansSection .loanCardHead{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-  #loansSection .loanCardName{font-size:14.5px;font-weight:700;}
+  #loansSection .loanCardNameGroup{display:flex;align-items:center;gap:4px;min-width:0;}
+  #loansSection .loanCardName{font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #loansSection .loanCardHeadRight{display:flex;align-items:center;gap:6px;flex:none;}
+  #loansSection .loanIconBtn{background:none;border:none;cursor:pointer;color:var(--muted);line-height:1;padding:2px 4px;border-radius:6px;font-size:13px;}
+  #loansSection .loanIconBtn:hover{background:var(--bg);color:var(--text);}
+  #loansSection .loanDeleteBtn{font-size:17px;}
+  #loansSection .loanDeleteBtn:hover{color:var(--expense);}
   #loansSection .loanBadge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;}
+  #loansSection .loanRenameInput{font-size:14.5px;font-weight:700;border:1px solid var(--border);border-radius:6px;padding:2px 6px;background:var(--card);color:var(--text);min-width:0;width:120px;}
+  #loansSection .loanRenameInput.loanRenameInputError{border-color:var(--expense);}
+  #loansSection .loanDeleteConfirmText{font-size:12px;color:var(--muted);white-space:nowrap;}
+  #loansSection .loanDeleteYesBtn{background:var(--expense);color:#fff;border:none;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
   #loansSection .loanBadge.ok{background:var(--income-soft);color:var(--income);}
   #loansSection .loanBadge.warn{background:var(--expense-soft);color:var(--expense);}
   #loansSection .loanBadge.active{background:var(--accent-soft);color:var(--accent);}
@@ -579,7 +589,14 @@
       newLoanCountLabel: "# of installments",
       newLoanFirstDateLabel: "First due date",
       newLoanFirstPaidLabel: "First installment already paid",
-      addLoanSubmit: "Add loan"
+      addLoanSubmit: "Add loan",
+      renameLoanTitle: "Rename loan",
+      renameLoanSave: "Save name",
+      deleteLoanTitle: "Delete loan",
+      renameLoanDupe: "A loan with that name already exists.",
+      deleteLoanConfirmShort: "Delete this loan?",
+      confirmYes: "Delete",
+      cancelBtn: "Cancel"
     },
     ar: {
       pageTitle: "متتبع الميزانية الشخصية 2027",
@@ -659,7 +676,14 @@
       newLoanCountLabel: "عدد الأقساط",
       newLoanFirstDateLabel: "تاريخ استحقاق أول قسط",
       newLoanFirstPaidLabel: "تم دفع القسط الأول بالفعل",
-      addLoanSubmit: "إضافة القرض"
+      addLoanSubmit: "إضافة القرض",
+      renameLoanTitle: "إعادة تسمية القرض",
+      renameLoanSave: "حفظ الاسم",
+      deleteLoanTitle: "حذف القرض",
+      renameLoanDupe: "يوجد بالفعل قرض بهذا الاسم.",
+      deleteLoanConfirmShort: "هل تريد حذف هذا القرض؟",
+      confirmYes: "حذف",
+      cancelBtn: "إلغاء"
     }
   };
 
@@ -1089,6 +1113,56 @@
     }).catch(function(){ setSyncBadge("error"); });
   };
 
+  // Renames a loan in place: updates the in-memory/local copy immediately,
+  // then (when connected) writes the new name over the sheet's own A column
+  // for that row so the two stay in sync. Called from the inline rename UI
+  // in renderLoans() with the already-validated new name (no window.prompt —
+  // that's blocked inside the Claude artifact's sandboxed iframe).
+  function renameLoan(loan, next){
+    var current = loan.name;
+    var row = loanRowMap[current];
+    loan.name = next;
+    if(row){ delete loanRowMap[current]; loanRowMap[next] = row; }
+    saveLocal();
+    renderLoans();
+
+    if(usingSheets && sheetsApi && row){
+      setSyncBadge("saving");
+      sheetsApi.update_values({
+        spreadsheetId: SPREADSHEET_ID,
+        range: "'" + LOANS_SHEET_TITLE + "'!A" + row,
+        values: [[next]]
+      }).then(function(){ setSyncBadge("synced"); })
+        .catch(function(){ setSyncBadge("error"); });
+    }
+  }
+
+  // Deletes a loan entirely: removes it from the local list and, when
+  // connected, deletes its row from the sheet outright (not just zeroing it),
+  // then refetches so every other loan's row mapping is rebuilt correctly —
+  // deleting a row shifts every row below it up by one. Called only after the
+  // inline "Delete this loan? Yes/Cancel" confirmation in renderLoans() (no
+  // window.confirm — that's blocked inside the Claude artifact's sandboxed
+  // iframe).
+  function deleteLoan(loan){
+    var row = loanRowMap[loan.name];
+    state.loans = (state.loans || []).filter(function(l){ return l !== loan; });
+    delete loanRowMap[loan.name];
+    saveLocal();
+    renderLoans();
+
+    if(usingSheets && sheetsApi && row){
+      setSyncBadge("saving");
+      sheetsApi.delete_dimension({
+        spreadsheetId: SPREADSHEET_ID, sheetId: LOANS_SHEET_GID, dimension: "ROWS",
+        startIndex: row - 1, endIndex: row
+      }).then(function(){
+        setSyncBadge("synced");
+        return refetchLoansSheet();
+      }).catch(function(){ setSyncBadge("error"); });
+    }
+  }
+
   // Waits for the Google Identity Services script (loaded async in <head>) to be ready.
   function loadGis(){
     return new Promise(function(resolve, reject){
@@ -1214,6 +1288,14 @@
         body: JSON.stringify({ requests: [{ insertDimension: {
           range: { sheetId: o.sheetId, dimension: o.dimension, startIndex: o.startIndex, endIndex: o.endIndex },
           inheritFromBefore: !!o.inheritFromBefore
+        } }] })
+      });
+    },
+    delete_dimension: function(o){
+      return sheetsFetch(o.spreadsheetId + ":batchUpdate", {
+        method: "POST",
+        body: JSON.stringify({ requests: [{ deleteDimension: {
+          range: { sheetId: o.sheetId, dimension: o.dimension, startIndex: o.startIndex, endIndex: o.endIndex }
         } }] })
       });
     }
@@ -1521,8 +1603,14 @@
   }
 
   // Session-only UI state: which loans' installment-schedule panels are
-  // expanded. Not persisted — every loan starts collapsed on a fresh page load.
+  // expanded, which loan's name is mid-edit, and which loan has a pending
+  // delete confirmation. None of this is persisted — every card starts
+  // collapsed/idle on a fresh page load. Rename/delete use this inline state
+  // instead of window.prompt/confirm, which the artifact viewer's sandboxed
+  // frame blocks.
   var loanHistoryExpanded = {};
+  var loanRenaming = {};
+  var loanDeleteConfirming = {};
   var todayIso = new Date().toISOString().slice(0, 10);
 
   function renderLoans(){
@@ -1536,16 +1624,104 @@
       var card = document.createElement("div");
       card.className = "loanCard";
 
-      // --- Header: name + a status badge (paid off / needs a look / % paid) ---
+      // --- Header: name (+ rename), a status badge (paid off / % paid), and
+      // delete. Rename and delete confirmation are both inline, session-only
+      // UI (not window.prompt/confirm, which the artifact viewer's sandboxed
+      // frame blocks outright). ---
       var head = document.createElement("div");
       head.className = "loanCardHead";
-      var nameEl = document.createElement("div");
-      nameEl.className = "loanCardName";
-      nameEl.textContent = catLabel(loan.name);
-      head.appendChild(nameEl);
-      var badge = document.createElement("span");
-      badge.className = "loanBadge";
-      head.appendChild(badge);
+
+      var nameGroup = document.createElement("div");
+      nameGroup.className = "loanCardNameGroup";
+
+      if(loanRenaming[loan.name]){
+        var renameInput = document.createElement("input");
+        renameInput.type = "text";
+        renameInput.className = "loanRenameInput";
+        renameInput.value = catLabel(loan.name);
+        var commitRename = function(){
+          var next = (renameInput.value || "").trim();
+          if(!next || next === loan.name){ delete loanRenaming[loan.name]; renderLoans(); return; }
+          if(loanRowMap.hasOwnProperty(next) || (state.loans || []).some(function(l){ return l !== loan && l.name === next; })){
+            renameInput.classList.add("loanRenameInputError");
+            renameInput.title = t("renameLoanDupe");
+            return;
+          }
+          delete loanRenaming[loan.name];
+          renameLoan(loan, next);
+        };
+        renameInput.oninput = function(){ renameInput.classList.remove("loanRenameInputError"); renameInput.title = ""; };
+        renameInput.onkeydown = function(e){
+          if(e.key === "Enter") commitRename();
+          else if(e.key === "Escape"){ delete loanRenaming[loan.name]; renderLoans(); }
+        };
+        nameGroup.appendChild(renameInput);
+        var renameSaveBtn = document.createElement("button");
+        renameSaveBtn.type = "button";
+        renameSaveBtn.className = "loanIconBtn loanRenameSaveBtn";
+        renameSaveBtn.title = t("renameLoanSave");
+        renameSaveBtn.textContent = "✓"; // check
+        renameSaveBtn.onclick = commitRename;
+        nameGroup.appendChild(renameSaveBtn);
+        var renameCancelBtn = document.createElement("button");
+        renameCancelBtn.type = "button";
+        renameCancelBtn.className = "loanIconBtn";
+        renameCancelBtn.title = t("cancelBtn");
+        renameCancelBtn.textContent = "×";
+        renameCancelBtn.onclick = function(){ delete loanRenaming[loan.name]; renderLoans(); };
+        nameGroup.appendChild(renameCancelBtn);
+        setTimeout(function(){ renameInput.focus(); renameInput.select(); }, 0);
+      } else {
+        var nameEl = document.createElement("span");
+        nameEl.className = "loanCardName";
+        nameEl.textContent = catLabel(loan.name);
+        nameGroup.appendChild(nameEl);
+        var renameBtn = document.createElement("button");
+        renameBtn.type = "button";
+        renameBtn.className = "loanIconBtn loanRenameBtn";
+        renameBtn.title = t("renameLoanTitle");
+        renameBtn.textContent = "✎"; // pencil
+        renameBtn.onclick = function(){ loanRenaming[loan.name] = true; renderLoans(); };
+        nameGroup.appendChild(renameBtn);
+      }
+      head.appendChild(nameGroup);
+
+      var headRight = document.createElement("div");
+      headRight.className = "loanCardHeadRight";
+      var badge = null; // only created (and later updated) when not mid delete-confirmation
+
+      if(loanDeleteConfirming[loan.name]){
+        var confirmText = document.createElement("span");
+        confirmText.className = "loanDeleteConfirmText";
+        confirmText.textContent = t("deleteLoanConfirmShort");
+        headRight.appendChild(confirmText);
+        var confirmYes = document.createElement("button");
+        confirmYes.type = "button";
+        confirmYes.className = "loanDeleteYesBtn";
+        confirmYes.textContent = t("confirmYes");
+        confirmYes.onclick = function(){ delete loanDeleteConfirming[loan.name]; deleteLoan(loan); };
+        headRight.appendChild(confirmYes);
+        var confirmNo = document.createElement("button");
+        confirmNo.type = "button";
+        confirmNo.className = "loanIconBtn";
+        confirmNo.title = t("cancelBtn");
+        confirmNo.textContent = "×";
+        confirmNo.onclick = function(){ delete loanDeleteConfirming[loan.name]; renderLoans(); };
+        headRight.appendChild(confirmNo);
+      } else {
+        badge = document.createElement("span");
+        badge.className = "loanBadge";
+        headRight.appendChild(badge);
+        var deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "loanIconBtn loanDeleteBtn";
+        deleteBtn.title = t("deleteLoanTitle");
+        deleteBtn.textContent = "×";
+        deleteBtn.onclick = function(){ loanDeleteConfirming[loan.name] = true; renderLoans(); };
+        headRight.appendChild(deleteBtn);
+      }
+      head.appendChild(headRight);
+
       card.appendChild(head);
 
       // --- Progress bar: Paid / Principal (Total Amount) ---
@@ -1586,11 +1762,14 @@
         metaPrincipal.textContent = Math.round(pct) + "%";
 
         if(balanceStatEl){
-          balanceStatEl.classList.remove("balanceGood");
+          balanceStatEl.classList.remove("balanceGood", "balanceWarn");
           if(bal === 0 && principal > 0) balanceStatEl.classList.add("balanceGood");
+          else if(bal > 0) balanceStatEl.classList.add("balanceWarn");
         }
-        badge.className = "loanBadge" + (bal === 0 && principal > 0 ? " ok" : " active");
-        badge.textContent = (bal === 0 && principal > 0) ? t("paidOffLabel") : Math.round(pct) + "%";
+        if(badge){
+          badge.className = "loanBadge" + (bal === 0 && principal > 0 ? " ok" : " active");
+          badge.textContent = (bal === 0 && principal > 0) ? t("paidOffLabel") : Math.round(pct) + "%";
+        }
 
         saveLocal();
         renderLoanTotals();
