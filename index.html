@@ -320,20 +320,29 @@
   #loansSection .loanHistory[open] summary::before{transform:rotate(90deg);}
   #loansSection .loanPaymentsEmpty{font-size:12.5px;color:var(--muted);margin:8px 0;}
   #loansSection .loanPaymentsList{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:140px;overflow-y:auto;}
-  #loansSection .loanPaymentEntry{display:flex;align-items:center;gap:10px;font-size:12.5px;}
-  #loansSection .loanPaymentEntry .ppDate{color:var(--muted);width:98px;flex:none;}
-  #loansSection .loanPaymentEntry .ppAmount{flex:1;text-align:left;font-weight:600;}
+  #loansSection .loanPaymentEntry{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 6px;border-radius:8px;}
+  #loansSection .loanPaymentEntry.isPaid{background:var(--income-soft);}
+  #loansSection .loanPaymentEntry.isOverdue{background:var(--expense-soft);}
+  #loansSection .loanPaymentEntry .ppCheck{flex:none;width:16px;height:16px;cursor:pointer;accent-color:var(--income);}
+  #loansSection .loanPaymentEntry .ppDate{color:var(--text);width:132px;flex:none;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--bg);font-size:12px;}
+  #loansSection .loanPaymentEntry .ppAmount{flex:1;max-width:100px;text-align:right;font-weight:600;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font-size:12.5px;}
+  #loansSection .loanPaymentEntry .ppStatus{flex:1;font-size:11px;font-weight:700;color:var(--muted);}
+  #loansSection .loanPaymentEntry.isPaid .ppStatus{color:var(--income);}
+  #loansSection .loanPaymentEntry.isOverdue .ppStatus{color:var(--expense);}
   #loansSection .loanPaymentEntry .ppDel{background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;padding:0 4px;line-height:1;}
   #loansSection .loanPaymentEntry .ppDel:hover{color:var(--expense);}
   #loansSection .loanPaymentAdd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
   #loansSection .loanPaymentAdd input[type=date]{padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:12.5px;}
   #loansSection .loanPaymentAdd input[type=number]{width:100px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:12.5px;text-align:right;}
   #loansSection .loanPaymentAdd button{padding:6px 10px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  #loansSection .ppAddPaidToggle{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap;}
 
-  #loansSection .loanAddRow{margin-top:18px;max-width:420px;}
-  #loansSection .addrow{display:flex;gap:8px;}
-  #loansSection .addrow input{flex:1;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);font-size:13px;}
-  #loansSection .addrow button{padding:9px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  #loansSection .loanAddCard{margin-top:18px;max-width:640px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
+  #loansSection .loanAddCard h3{margin:0 0 12px;font-size:14px;}
+  #loansSection .loanAddGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 14px;margin-bottom:10px;}
+  #loansSection .loanAddGrid input{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13px;box-sizing:border-box;}
+  #loansSection .loanAddFirstPaid{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);cursor:pointer;margin-bottom:12px;}
+  #loansSection .loanAddSubmit{padding:9px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;}
 </style>
 <style>
   .converterEmbed{margin-top:18px;padding-top:16px;border-top:2px solid var(--border);}
@@ -408,8 +417,28 @@
     </div>
   </div>
   <div class="loansGrid" id="loansRows"></div>
-  <div class="loanAddRow">
-    <div class="addrow"><input id="newLoanName" placeholder="Add loan..."><button id="addLoanBtn" onclick="addLoan()">Add</button></div>
+  <div class="loanAddCard">
+    <h3 id="addLoanHeading">Add a loan</h3>
+    <div class="loanAddGrid">
+      <div class="loanStat">
+        <span class="fLabel" id="newLoanNameLabel">Loan name</span>
+        <input id="newLoanName" placeholder="e.g. Car Loan">
+      </div>
+      <div class="loanStat">
+        <span class="fLabel" id="newLoanTotalLabel">Total amount</span>
+        <input id="newLoanTotal" type="number" min="0" step="0.01" placeholder="0">
+      </div>
+      <div class="loanStat">
+        <span class="fLabel" id="newLoanCountLabel"># of installments</span>
+        <input id="newLoanCount" type="number" min="1" step="1" value="1">
+      </div>
+      <div class="loanStat">
+        <span class="fLabel" id="newLoanFirstDateLabel">First due date</span>
+        <input id="newLoanFirstDate" type="date">
+      </div>
+    </div>
+    <label class="loanAddFirstPaid"><input type="checkbox" id="newLoanFirstPaid"><span id="newLoanFirstPaidLabel">First installment already paid</span></label>
+    <button id="addLoanBtn" type="button" class="loanAddSubmit" onclick="addLoan()">Add loan</button>
   </div>
 </section>
 
@@ -451,7 +480,7 @@
 
   var DEFAULT_LOANS = ["Tamara Loan", "Tabby Loan", "Dina Loan", "Other Loans"];
   function defaultLoans(){
-    return DEFAULT_LOANS.map(function(n){ return { name: n, principal: 0, payment: 0, paid: 0, balance: 0, payments: [] }; });
+    return DEFAULT_LOANS.map(function(n){ return { name: n, principal: 0, payment: 0, paid: 0, balance: 0, installments: [] }; });
   }
 
   // --- Language switch (English / Arabic), with flags, across every screen ---
@@ -537,13 +566,23 @@
       totalPaymentLabel: "Total Monthly Payment",
       totalBalanceLabel: "Total Remaining Balance",
       paymentsLabel: "Payments",
-      noPaymentsYet: "No payments logged yet.",
       paymentAmountPlaceholder: "Amount",
       totalPrincipalLabel: "Total Principal",
       totalPaidLabel: "Total Paid",
       paidOffLabel: "Paid off",
       overpaidLabel: "Check principal",
-      historyLabel: "Payment history"
+      historyLabel: "Installments",
+      noPaymentsYet: "No installments yet.",
+      markPaidLabel: "Paid",
+      overdueLabel: "Overdue",
+      dueLabel: "Due",
+      addLoanHeading: "Add a loan",
+      newLoanNameLabel: "Loan name",
+      newLoanTotalLabel: "Total amount",
+      newLoanCountLabel: "# of installments",
+      newLoanFirstDateLabel: "First due date",
+      newLoanFirstPaidLabel: "First installment already paid",
+      addLoanSubmit: "Add loan"
     },
     ar: {
       pageTitle: "متتبع الميزانية الشخصية 2027",
@@ -609,13 +648,23 @@
       totalPaymentLabel: "إجمالي الأقساط الشهرية",
       totalBalanceLabel: "إجمالي الرصيد المتبقي",
       paymentsLabel: "الدفعات",
-      noPaymentsYet: "لا توجد دفعات مسجلة بعد.",
       paymentAmountPlaceholder: "المبلغ",
       totalPrincipalLabel: "إجمالي المبلغ الأصلي",
       totalPaidLabel: "إجمالي المدفوع",
       paidOffLabel: "تم السداد",
       overpaidLabel: "راجع المبلغ الأصلي",
-      historyLabel: "سجل الدفعات"
+      historyLabel: "الأقساط",
+      noPaymentsYet: "لا توجد أقساط بعد.",
+      markPaidLabel: "مدفوع",
+      overdueLabel: "متأخر",
+      dueLabel: "مستحق",
+      addLoanHeading: "إضافة قرض",
+      newLoanNameLabel: "اسم القرض",
+      newLoanTotalLabel: "المبلغ الإجمالي",
+      newLoanCountLabel: "عدد الأقساط",
+      newLoanFirstDateLabel: "تاريخ استحقاق أول قسط",
+      newLoanFirstPaidLabel: "تم دفع القسط الأول بالفعل",
+      addLoanSubmit: "إضافة القرض"
     }
   };
 
@@ -663,11 +712,17 @@
     var newExpenseEl = document.getElementById("newExpenseName");
     if(newExpenseEl) newExpenseEl.placeholder = t("addExpensePlaceholder");
     setText("loansHeading", "loansHeading");
-    setText("addLoanBtn", "addBtn");
     setText("totalPrincipalLabel", "totalPrincipalLabel");
     setText("totalPaymentLabel", "totalPaymentLabel");
     setText("totalPaidLabel", "totalPaidLabel");
     setText("totalBalanceLabel", "totalBalanceLabel");
+    setText("addLoanHeading", "addLoanHeading");
+    setText("newLoanNameLabel", "newLoanNameLabel");
+    setText("newLoanTotalLabel", "newLoanTotalLabel");
+    setText("newLoanCountLabel", "newLoanCountLabel");
+    setText("newLoanFirstDateLabel", "newLoanFirstDateLabel");
+    setText("newLoanFirstPaidLabel", "newLoanFirstPaidLabel");
+    setText("addLoanBtn", "addLoanSubmit");
     var newLoanEl = document.getElementById("newLoanName");
     if(newLoanEl) newLoanEl.placeholder = t("addLoanPlaceholder");
     var footerEl = document.getElementById("footerText");
@@ -746,6 +801,20 @@
     if(parsed && parsed.months){
       MONTHS.forEach(function(m){ if(!parsed.months[m]) parsed.months[m] = defaultMonthData(); });
       if(!parsed.loans || !parsed.loans.length) parsed.loans = defaultLoans();
+      // One-time migration: an earlier version of this app kept a freeform
+      // "payments" log (date + amount, no paid/unpaid state) per loan. The
+      // schedule-with-dates-and-a-paid-toggle model replaced it; every entry
+      // that already existed represents money that really was received, so it
+      // becomes a paid installment rather than being dropped.
+      parsed.loans.forEach(function(loan){
+        if(!loan.installments && loan.payments){
+          loan.installments = loan.payments.map(function(p){
+            return { date: p.date, amount: parseFloat(p.amount) || 0, paid: true };
+          });
+        }
+        if(!loan.installments) loan.installments = [];
+        delete loan.payments;
+      });
       return parsed;
     }
     return defaultState();
@@ -870,15 +939,26 @@
     loanRowMap = parsed.rowMap;
     loanTotalRow = parsed.totalRow;
     if(!state) state = defaultState();
-    // The sheet only carries one aggregate "Paid" number per loan — the detailed
-    // payment-by-payment log lives in this browser only, so carry it over here
-    // rather than losing it on every refetch.
+    // The sheet only carries one aggregate "Paid" number per loan — the full
+    // installment schedule (dates, per-installment amounts, paid/unpaid) lives
+    // in this browser only, so carry it over here rather than losing it on
+    // every refetch.
     var prevByName = {};
     (state.loans || []).forEach(function(l){ prevByName[l.name] = l; });
     var loans = parsed.loans.length ? parsed.loans : defaultLoans();
     loans.forEach(function(loan){
       var prev = prevByName[loan.name];
-      loan.payments = (prev && prev.payments) ? prev.payments : [];
+      loan.installments = (prev && prev.installments) ? prev.installments : [];
+      // A loan with no local schedule yet, but a non-zero Paid Amount already
+      // sitting in the sheet from before this feature existed, would otherwise
+      // show Paid reset to 0 the first time this browser opens the new model.
+      // Preserve that history as a single lump-sum "paid" installment instead
+      // of losing it; once the user builds out a real schedule for it, this
+      // stays in step automatically (editing/toggling pushes a new Paid total
+      // back to the sheet, so there's nothing left here to re-seed from).
+      if(!loan.installments.length && (parseFloat(loan.paid) || 0) > 0){
+        loan.installments = [{ date: todayIso, amount: parseFloat(loan.paid) || 0, paid: true }];
+      }
     });
     state.loans = loans;
     saveLocal();
@@ -893,86 +973,7 @@
   }
 
   function refetchAll(){
-    return Promise.all([refetchSheet(), refetchLoansSheet()]).then(function(){
-      autoImportKnownLoanInstallments();
-    });
-  }
-
-  // Month label (e.g. "Dec 2026") -> the 1st of that month, ISO (e.g. "2026-12-01").
-  var MONTH_NUM = { Dec:"12", Jan:"01", Feb:"02", Mar:"03", Apr:"04", May:"05", Jun:"06", Jul:"07", Aug:"08", Sep:"09", Oct:"10", Nov:"11" };
-  function monthKeyToDateISO(m){
-    var parts = String(m || "").split(" ");
-    var mon = MONTH_NUM[parts[0]] || "01";
-    var yr = parts[1] || "2026";
-    return yr + "-" + mon + "-01";
-  }
-
-  // Collapses a payments log down to one entry per unique (date, amount) pair.
-  // A previous version of the auto-import below re-ran on every poll and kept
-  // re-adding the same installments on top of each other; this both prevents
-  // that going forward and self-heals any log that already got inflated that
-  // way (duplicate entries, by definition, share both their date and amount).
-  function dedupePayments(payments){
-    var seen = {}, out = [];
-    (payments || []).forEach(function(p){
-      var key = (p.date || "") + "|" + (parseFloat(p.amount) || 0);
-      if(seen[key]) return;
-      seen[key] = true;
-      out.push(p);
-    });
-    return out;
-  }
-
-  // Per loan, per month: when a loan's name matches an existing monthly expense
-  // category exactly (as "Tamara Loan" and "Tabby Loan" already do, since those
-  // categories were tracked as regular monthly expenses before the Loans tab
-  // existed), make sure every ELAPSED month's non-zero amount has a matching
-  // entry in that loan's payments log, so the history already in the budget
-  // doesn't have to be retyped by hand. The monthly budget is filled in ahead
-  // of time for the whole installment schedule (future months included), but
-  // "Paid" has to mean money actually sent — so a month only counts once it
-  // has started; a future month's budgeted installment is left for the month
-  // it's actually due, and picks itself up automatically once that day comes.
-  // Keyed on date rather than a "ran once" flag, so it's safe to call on every
-  // poll: a month that's already logged is left alone, nothing is ever added
-  // twice, and importing only up to "now" is re-checked every time too.
-  function autoImportKnownLoanInstallments(){
-    if(!state || !state.loans || !state.months) return;
-    var changed = false;
-    var now = new Date();
-    var cutoff = now.getFullYear() * 12 + now.getMonth(); // months-since-epoch, for a simple <= compare
-    state.loans.forEach(function(loan){
-      var before = loan.payments || [];
-      var deduped = dedupePayments(before);
-      var datesPresent = {};
-      deduped.forEach(function(p){ datesPresent[p.date] = true; });
-      var found = deduped.length !== before.length; // dedupe alone counts as a change
-      MONTHS.forEach(function(m){
-        var md = state.months[m];
-        var val = md && md.expense ? (parseFloat(md.expense[loan.name]) || 0) : 0;
-        var iso = monthKeyToDateISO(m);
-        var isoParts = iso.split("-");
-        var monthIndex = parseInt(isoParts[0], 10) * 12 + (parseInt(isoParts[1], 10) - 1);
-        if(val > 0 && monthIndex <= cutoff && !datesPresent[iso]){
-          deduped.push({ date: iso, amount: val });
-          datesPresent[iso] = true;
-          found = true;
-        }
-      });
-      loan.payments = deduped;
-      if(found){
-        changed = true;
-        var paid = 0;
-        loan.payments.forEach(function(p){ paid += (parseFloat(p.amount) || 0); });
-        loan.paid = paid;
-        loan.balance = (parseFloat(loan.principal) || 0) - paid;
-        writeLoanCell(loan.name, "paid", paid);
-      }
-    });
-    if(changed){
-      saveLocal();
-      if(viewingLoans) renderLoans();
-    }
+    return Promise.all([refetchSheet(), refetchLoansSheet()]);
   }
 
   // Writes one loan's field straight to its sheet cell. Balance (column E) is never
@@ -988,16 +989,70 @@
       .catch(function(){ setSyncBadge("error"); }); // local copy is still safe; next edit retries
   }
 
+  // date, as "YYYY-MM-DD" -> the same day n months later (clamped to the 28th
+  // when the target month is shorter, so this never overflows into the month after).
+  function addMonthsISO(iso, n){
+    var parts = String(iso || "").split("-").map(Number);
+    var y = parts[0] || 2026, m = (parts[1] || 1) - 1, d = parts[2] || 1;
+    var dt = new Date(Date.UTC(y, m + n, Math.min(d, 28)));
+    return dt.getUTCFullYear() + "-" + String(dt.getUTCMonth() + 1).padStart(2, "0") + "-" + String(dt.getUTCDate()).padStart(2, "0");
+  }
+
+  // Builds an evenly-split installment schedule for a brand-new loan: `count`
+  // monthly installments starting at `firstDateIso`, each `total / count`
+  // rounded to cents, with any rounding remainder folded into the last one so
+  // the schedule always sums to exactly `total`.
+  function buildInstallmentSchedule(total, count, firstDateIso, firstPaid){
+    count = Math.max(1, Math.round(count) || 1);
+    var per = Math.round((total / count) * 100) / 100;
+    var out = [];
+    var runningSum = 0;
+    for(var i = 0; i < count; i++){
+      var amt = (i === count - 1) ? Math.round((total - runningSum) * 100) / 100 : per;
+      runningSum += amt;
+      out.push({ date: addMonthsISO(firstDateIso, i), amount: amt, paid: i === 0 && !!firstPaid });
+    }
+    return out;
+  }
+
+  function recomputeLoanTotals(loan){
+    var paid = 0;
+    (loan.installments || []).forEach(function(ins){ if(ins.paid) paid += (parseFloat(ins.amount) || 0); });
+    loan.paid = paid;
+    loan.balance = (parseFloat(loan.principal) || 0) - paid;
+    return paid;
+  }
+
+  // Creates a new loan straight from the Loans screen: name, total amount, and
+  // an optional installment schedule (count + first due date), instead of just
+  // a bare name. Clears and resets the inline "Add loan" form on success.
   window.addLoan = function(){
-    var inputEl = document.getElementById("newLoanName");
-    var name = (inputEl.value || "").trim();
-    inputEl.value = "";
+    var nameEl = document.getElementById("newLoanName");
+    var totalEl = document.getElementById("newLoanTotal");
+    var countEl = document.getElementById("newLoanCount");
+    var firstDateEl = document.getElementById("newLoanFirstDate");
+    var firstPaidEl = document.getElementById("newLoanFirstPaid");
+
+    var name = (nameEl.value || "").trim();
     if(!name) return;
     if(loanRowMap.hasOwnProperty(name)) return;
+    var total = parseFloat(totalEl.value) || 0;
+    var count = parseInt(countEl.value, 10) || 1;
+    var firstDate = firstDateEl.value || new Date().toISOString().slice(0, 10);
+    var firstPaid = !!(firstPaidEl && firstPaidEl.checked);
+
+    var installments = total > 0 ? buildInstallmentSchedule(total, count, firstDate, firstPaid) : [];
+    var payment = installments.length ? installments[0].amount : 0;
+    var newLoan = { name: name, principal: total, payment: payment, paid: 0, balance: total, installments: installments };
+    recomputeLoanTotals(newLoan);
+
+    nameEl.value = ""; totalEl.value = ""; countEl.value = "1";
+    firstDateEl.value = new Date().toISOString().slice(0, 10);
+    if(firstPaidEl) firstPaidEl.checked = false;
 
     if(!usingSheets || !sheetsApi){
       state.loans = state.loans || [];
-      state.loans.push({ name: name, principal: 0, payment: 0, paid: 0, balance: 0, payments: [] });
+      state.loans.push(newLoan);
       saveLocal();
       renderLoans();
       return;
@@ -1013,7 +1068,7 @@
       return sheetsApi.update_values({
         spreadsheetId: SPREADSHEET_ID,
         range: "'" + LOANS_SHEET_TITLE + "'!A" + newRow + ":D" + newRow,
-        values: [[name, 0, 0, 0]]
+        values: [[name, newLoan.principal, newLoan.payment, newLoan.paid]]
       }).then(function(){
         return sheetsApi.update_formulas({
           spreadsheetId: SPREADSHEET_ID,
@@ -1023,7 +1078,12 @@
       });
     }).then(function(){
       setSyncBadge("synced");
-      return refetchLoansSheet();
+      return refetchLoansSheet().then(function(){
+        // The sheet only stores the aggregate Paid/Balance; graft this browser's
+        // freshly-built installment schedule onto the loan the refetch just loaded.
+        var loan = (state.loans || []).filter(function(l){ return l.name === name; })[0];
+        if(loan){ loan.installments = installments; saveLocal(); renderLoans(); }
+      });
     }).catch(function(){ setSyncBadge("error"); });
   };
 
@@ -1458,16 +1518,19 @@
     if(loansEl) loansEl.style.display = viewingLoans ? "" : "none";
   }
 
-  // Session-only UI state: which loans' payment-history panels are expanded.
-  // Not persisted — every loan starts collapsed on a fresh page load.
+  // Session-only UI state: which loans' installment-schedule panels are
+  // expanded. Not persisted — every loan starts collapsed on a fresh page load.
   var loanHistoryExpanded = {};
+  var todayIso = new Date().toISOString().slice(0, 10);
 
   function renderLoans(){
     var container = document.getElementById("loansRows");
     if(!container || !state) return;
+    var firstDateEl = document.getElementById("newLoanFirstDate");
+    if(firstDateEl && !firstDateEl.value) firstDateEl.value = todayIso;
     container.innerHTML = "";
     (state.loans || []).forEach(function(loan){
-      if(!loan.payments) loan.payments = [];
+      if(!loan.installments) loan.installments = [];
       var card = document.createElement("div");
       card.className = "loanCard";
 
@@ -1483,7 +1546,7 @@
       head.appendChild(badge);
       card.appendChild(head);
 
-      // --- Progress bar: Paid / Principal ---
+      // --- Progress bar: Paid / Principal (Total Amount) ---
       var track = document.createElement("div");
       track.className = "loanProgressTrack";
       var fill = document.createElement("div");
@@ -1500,16 +1563,14 @@
 
       var paidValueEl = null, balanceValueEl = null, balanceStatEl = null;
 
-      // Paid = sum of the payments log; Balance = Principal - Paid. Recomputed
-      // whenever the log or the principal changes; sync=true also pushes the
-      // new Paid total up to the sheet's single Paid column.
+      // Paid = sum of installments marked paid; Balance = Total Amount - Paid.
+      // Recomputed whenever a checkbox is toggled, an installment is added or
+      // removed, or the total amount changes; sync=true also pushes the new
+      // Paid total up to the sheet's single Paid column.
       function recalcPaidAndBalance(sync){
-        var paid = 0;
-        loan.payments.forEach(function(p){ paid += (parseFloat(p.amount) || 0); });
-        loan.paid = paid;
+        var paid = recomputeLoanTotals(loan);
         var principal = parseFloat(loan.principal) || 0;
-        var bal = principal - paid;
-        loan.balance = bal;
+        var bal = loan.balance;
         if(paidValueEl) paidValueEl.textContent = fmt(paid);
         if(balanceValueEl) balanceValueEl.textContent = fmt(bal);
 
@@ -1532,7 +1593,7 @@
         if(sync) writeLoanCell(loan.name, "paid", paid);
       }
 
-      // --- Principal / Payment-per-month (editable) ---
+      // --- Total Amount / typical monthly installment (editable) ---
       var stats = document.createElement("div");
       stats.className = "loanStats";
 
@@ -1571,7 +1632,7 @@
       stats.appendChild(field("principal", "principalLabel", "1"));
       stats.appendChild(field("payment", "paymentLabel", "0.01"));
 
-      // --- Paid / Balance (read-only, derived from the payments log) ---
+      // --- Paid / Balance (read-only, derived from the installment schedule) ---
       function readOnlyStat(labelKey){
         var wrap = document.createElement("div");
         wrap.className = "loanStat";
@@ -1597,47 +1658,81 @@
 
       card.appendChild(stats);
 
-      // --- Payments log: collapsed by default, expand to see / add / remove entries ---
+      // --- Installment schedule: each row has its own date, amount, and a
+      // paid/unpaid checkbox you control directly — nothing here is inferred
+      // or auto-filled from anywhere else. ---
       var details = document.createElement("details");
       details.className = "loanHistory";
       details.open = !!loanHistoryExpanded[loan.name];
       details.ontoggle = function(){ loanHistoryExpanded[loan.name] = details.open; };
 
+      var paidCount = loan.installments.filter(function(ins){ return ins.paid; }).length;
       var summary = document.createElement("summary");
-      summary.textContent = t("historyLabel") + (loan.payments.length ? " (" + loan.payments.length + ")" : "");
+      summary.textContent = t("historyLabel") + (loan.installments.length ? " (" + paidCount + "/" + loan.installments.length + ")" : "");
       details.appendChild(summary);
 
       var logList = document.createElement("div");
       logList.className = "loanPaymentsList";
-      if(!loan.payments.length){
+      if(!loan.installments.length){
         var empty = document.createElement("div");
         empty.className = "loanPaymentsEmpty";
         empty.textContent = t("noPaymentsYet");
         logList.appendChild(empty);
       } else {
-        loan.payments.slice().sort(function(a, b){ return (a.date || "") < (b.date || "") ? 1 : -1; }).forEach(function(p){
+        loan.installments.slice().sort(function(a, b){ return (a.date || "") < (b.date || "") ? -1 : 1; }).forEach(function(ins){
           var entry = document.createElement("div");
-          entry.className = "loanPaymentEntry";
-          var d = document.createElement("span");
+          var overdue = !ins.paid && ins.date && ins.date < todayIso;
+          entry.className = "loanPaymentEntry" + (ins.paid ? " isPaid" : "") + (overdue ? " isOverdue" : "");
+
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.className = "ppCheck";
+          cb.checked = !!ins.paid;
+          cb.title = t("markPaidLabel");
+          cb.onchange = function(){
+            ins.paid = cb.checked;
+            recalcPaidAndBalance(true);
+            renderLoans();
+          };
+
+          var d = document.createElement("input");
+          d.type = "date";
           d.className = "ppDate";
-          d.textContent = p.date || "";
-          var a = document.createElement("span");
+          d.value = ins.date || "";
+          d.onchange = function(){ ins.date = d.value; recalcPaidAndBalance(false); renderLoans(); };
+
+          var a = document.createElement("input");
+          a.type = "number";
+          a.step = "0.01";
+          a.min = "0";
           a.className = "ppAmount";
-          a.textContent = fmt(parseFloat(p.amount) || 0);
+          a.value = ins.amount || "";
+          a.onchange = function(){
+            var v = parseFloat(a.value);
+            ins.amount = isNaN(v) || v < 0 ? 0 : v;
+            recalcPaidAndBalance(true);
+          };
+
+          var statusTag = document.createElement("span");
+          statusTag.className = "ppStatus";
+          statusTag.textContent = ins.paid ? t("paidOffLabel") : (overdue ? t("overdueLabel") : t("dueLabel"));
+
           var del = document.createElement("button");
           del.className = "ppDel";
           del.type = "button";
           del.title = "Delete";
           del.textContent = "×";
           del.onclick = function(){
-            var idx = loan.payments.indexOf(p);
-            if(idx > -1) loan.payments.splice(idx, 1);
+            var idx = loan.installments.indexOf(ins);
+            if(idx > -1) loan.installments.splice(idx, 1);
             loanHistoryExpanded[loan.name] = true;
             recalcPaidAndBalance(true);
             renderLoans();
           };
+          entry.appendChild(cb);
           entry.appendChild(d);
           entry.appendChild(a);
+          entry.appendChild(statusTag);
           entry.appendChild(del);
           logList.appendChild(entry);
         });
@@ -1648,26 +1743,34 @@
       addWrap.className = "loanPaymentAdd";
       var dateInput = document.createElement("input");
       dateInput.type = "date";
-      try{ dateInput.value = new Date().toISOString().slice(0, 10); }catch(e){ /* leave blank */ }
+      dateInput.value = todayIso;
       var amountInput = document.createElement("input");
       amountInput.type = "number";
       amountInput.min = "0";
       amountInput.step = "0.01";
       amountInput.placeholder = t("paymentAmountPlaceholder");
+      if(loan.payment) amountInput.value = loan.payment;
+      var addPaidLabel = document.createElement("label");
+      addPaidLabel.className = "ppAddPaidToggle";
+      var addPaidCb = document.createElement("input");
+      addPaidCb.type = "checkbox";
+      addPaidLabel.appendChild(addPaidCb);
+      addPaidLabel.appendChild(document.createTextNode(t("markPaidLabel")));
       var addBtn = document.createElement("button");
       addBtn.type = "button";
       addBtn.textContent = t("addBtn");
       addBtn.onclick = function(){
         var amt = parseFloat(amountInput.value);
         if(isNaN(amt) || amt <= 0) return;
-        var dateVal = dateInput.value || new Date().toISOString().slice(0, 10);
-        loan.payments.push({ date: dateVal, amount: amt });
+        var dateVal = dateInput.value || todayIso;
+        loan.installments.push({ date: dateVal, amount: amt, paid: !!addPaidCb.checked });
         loanHistoryExpanded[loan.name] = true;
         recalcPaidAndBalance(true);
         renderLoans();
       };
       addWrap.appendChild(dateInput);
       addWrap.appendChild(amountInput);
+      addWrap.appendChild(addPaidLabel);
       addWrap.appendChild(addBtn);
       details.appendChild(addWrap);
 
