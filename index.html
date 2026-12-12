@@ -347,12 +347,21 @@
   #loansSection .loanPaymentAdd button{padding:6px 10px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;}
   #loansSection .ppAddPaidToggle{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap;}
 
-  #loansSection .loanAddCard{margin-top:18px;max-width:640px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
-  #loansSection .loanAddCard h3{margin:0 0 12px;font-size:14px;}
   #loansSection .loanAddGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 14px;margin-bottom:10px;}
   #loansSection .loanAddGrid input{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13px;box-sizing:border-box;}
   #loansSection .loanAddFirstPaid{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);cursor:pointer;margin-bottom:12px;}
   #loansSection .loanAddSubmit{padding:9px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;}
+
+  #loansSection .loansIntroHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  #loansSection .openAddLoanBtn{padding:9px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
+
+  #loanAddModal{position:fixed;inset:0;z-index:200;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;background:rgba(15,23,42,0.45);}
+  #loanAddModal.open{display:flex;}
+  #loanAddModal .loanAddCard{width:100%;max-width:560px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.25);}
+  #loanAddModal .loanAddCardHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  #loanAddModal .loanAddCardHead h3{margin:0;font-size:15px;}
+  #loanAddModal .loanAddCloseBtn{background:none;border:none;font-size:18px;color:var(--muted);cursor:pointer;line-height:1;padding:2px 6px;border-radius:6px;}
+  #loanAddModal .loanAddCloseBtn:hover{background:var(--bg);color:var(--text);}
 </style>
 <style>
   .converterEmbed{margin-top:18px;padding-top:16px;border-top:2px solid var(--border);}
@@ -418,7 +427,10 @@
 <!-- LOANS: a standing loan tracker (principal / monthly payment / remaining balance), separate from the monthly budget -->
 <section id="loansSection" style="display:none;">
   <div class="loansIntro">
-    <h2><span class="dot"></span><span id="loansHeading">Loans</span></h2>
+    <div class="loansIntroHead">
+      <h2><span class="dot"></span><span id="loansHeading">Loans</span></h2>
+      <button type="button" class="openAddLoanBtn" id="openAddLoanBtn" onclick="openAddLoanModal()">+ <span id="openAddLoanBtnLabel">Add loan</span></button>
+    </div>
     <div class="grid">
       <div class="card"><div class="label" id="totalPrincipalLabel">Total Principal</div><div class="value" id="loansTotalPrincipal">SAR 0</div></div>
       <div class="card income"><div class="label" id="totalPaidLabel">Total Paid</div><div class="value" id="loansTotalPaid">SAR 0</div></div>
@@ -426,8 +438,16 @@
     </div>
   </div>
   <div class="loansGrid" id="loansRows"></div>
+</section>
+
+<!-- Add-loan modal: opened by the "+ Add loan" button above, rendered at the
+     top level (outside #loansSection) so its fixed overlay isn't clipped. -->
+<div id="loanAddModal" onclick="if(event.target===this) closeAddLoanModal();">
   <div class="loanAddCard">
-    <h3 id="addLoanHeading">Add a loan</h3>
+    <div class="loanAddCardHead">
+      <h3 id="addLoanHeading">Add a loan</h3>
+      <button type="button" class="loanAddCloseBtn" id="loanAddCloseBtn" onclick="closeAddLoanModal()">&times;</button>
+    </div>
     <div class="loanAddGrid">
       <div class="loanStat">
         <span class="fLabel" id="newLoanNameLabel">Loan name</span>
@@ -449,7 +469,7 @@
     <label class="loanAddFirstPaid"><input type="checkbox" id="newLoanFirstPaid"><span id="newLoanFirstPaidLabel">First installment already paid</span></label>
     <button id="addLoanBtn" type="button" class="loanAddSubmit" onclick="addLoan()">Add loan</button>
   </div>
-</section>
+</div>
 
 <!-- FOOTER -->
 <section id="footer">
@@ -583,6 +603,7 @@
       markPaidLabel: "Paid",
       overdueLabel: "Overdue",
       dueLabel: "Due",
+      openAddLoanBtnLabel: "Add loan",
       addLoanHeading: "Add a loan",
       newLoanNameLabel: "Loan name",
       newLoanTotalLabel: "Total amount",
@@ -670,6 +691,7 @@
       markPaidLabel: "مدفوع",
       overdueLabel: "متأخر",
       dueLabel: "مستحق",
+      openAddLoanBtnLabel: "إضافة قرض",
       addLoanHeading: "إضافة قرض",
       newLoanNameLabel: "اسم القرض",
       newLoanTotalLabel: "المبلغ الإجمالي",
@@ -734,6 +756,7 @@
     setText("totalPrincipalLabel", "totalPrincipalLabel");
     setText("totalPaidLabel", "totalPaidLabel");
     setText("totalBalanceLabel", "totalBalanceLabel");
+    setText("openAddLoanBtnLabel", "openAddLoanBtnLabel");
     setText("addLoanHeading", "addLoanHeading");
     setText("newLoanNameLabel", "newLoanNameLabel");
     setText("newLoanTotalLabel", "newLoanTotalLabel");
@@ -1050,9 +1073,25 @@
     return paid;
   }
 
+  // Opens/closes the "Add a loan" modal (triggered by the "+ Add loan" button
+  // above the loan cards, instead of an always-visible inline form).
+  window.openAddLoanModal = function(){
+    var modal = document.getElementById("loanAddModal");
+    if(!modal) return;
+    modal.classList.add("open");
+    var nameEl = document.getElementById("newLoanName");
+    var firstDateEl = document.getElementById("newLoanFirstDate");
+    if(firstDateEl && !firstDateEl.value) firstDateEl.value = new Date().toISOString().slice(0, 10);
+    setTimeout(function(){ if(nameEl) nameEl.focus(); }, 0);
+  };
+  window.closeAddLoanModal = function(){
+    var modal = document.getElementById("loanAddModal");
+    if(modal) modal.classList.remove("open");
+  };
+
   // Creates a new loan straight from the Loans screen: name, total amount, and
   // an optional installment schedule (count + first due date), instead of just
-  // a bare name. Clears and resets the inline "Add loan" form on success.
+  // a bare name. Clears and resets the "Add loan" form and closes its modal on success.
   window.addLoan = function(){
     var nameEl = document.getElementById("newLoanName");
     var totalEl = document.getElementById("newLoanTotal");
@@ -1075,6 +1114,7 @@
     nameEl.value = ""; totalEl.value = ""; countEl.value = "1";
     firstDateEl.value = new Date().toISOString().slice(0, 10);
     if(firstPaidEl) firstPaidEl.checked = false;
+    closeAddLoanModal();
 
     if(!usingSheets || !sheetsApi){
       state.loans = state.loans || [];
@@ -2351,6 +2391,12 @@
     menu.style.display = (menu.style.display === "block") ? "none" : "block";
   });
   document.addEventListener("click", function(){ $("profileMenu").style.display = "none"; });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape"){
+      var modal = document.getElementById("loanAddModal");
+      if(modal && modal.classList.contains("open")) closeAddLoanModal();
+    }
+  });
   $("menuSecurityBtn").onclick = function(e){ e.stopPropagation(); openSecurityPanel(); };
 
   $("secChangePassBtn").onclick = function(){ $("secChangePassForm").style.display = "block"; };
