@@ -270,28 +270,56 @@
   #entry .subtotal{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:2px solid var(--border);font-weight:700;font-size:14px;}
 </style>
 <style>
-  /* LOANS section: a standing loan tracker, separate from the monthly budget */
+  /* LOANS section: a standing loan tracker, separate from the monthly budget — a summary
+     dashboard plus one card per loan, instead of a cramped row of bare inputs. */
   #loansSection{max-width:1200px;margin:16px auto 0;padding:0 20px;}
-  #loansSection .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
-  #loansSection h2{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px;}
+  #loansSection h2{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px;}
   #loansSection .dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--expense);}
-  #loansSection .loanRow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:12px 0;border-bottom:1px solid var(--border);}
-  #loansSection .loanRow:last-of-type{border-bottom:none;}
-  #loansSection .loanName{flex:1 1 140px;font-size:13.5px;font-weight:600;align-self:center;}
-  #loansSection .loanField{display:flex;flex-direction:column;gap:3px;}
-  #loansSection .loanField .fLabel{font-size:10.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.02em;}
-  #loansSection .loanField input[type=number]{width:108px;padding:7px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13px;text-align:right;}
-  #loansSection .loanField input[type=number]:focus{outline:2px solid var(--accent);outline-offset:1px;}
-  #loansSection .loanBalance .balanceValue{display:inline-block;width:108px;padding:7px 8px;font-size:13px;font-weight:700;text-align:right;color:var(--text);}
-  #loansSection .addrow{display:flex;gap:8px;margin-top:10px;}
-  #loansSection .addrow input{flex:1;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13px;}
-  #loansSection .addrow button{padding:7px 12px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
-  #loansSection .loansTotals{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;margin-top:10px;padding-top:10px;border-top:2px solid var(--border);font-weight:700;font-size:14px;}
-  /* Per-loan running payments log */
-  #loansSection .loanPayments{flex:1 1 100%;margin-top:6px;padding-top:8px;border-top:1px dashed var(--border);}
-  #loansSection .loanPaymentsHeading{font-size:10.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.02em;margin-bottom:6px;}
-  #loansSection .loanPaymentsEmpty{font-size:12.5px;color:var(--muted);margin-bottom:6px;}
-  #loansSection .loanPaymentsList{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;max-height:140px;overflow-y:auto;}
+  #loansSection .loansIntro{margin-bottom:18px;}
+
+  /* Top summary tiles — same visual language as the month dashboard above */
+  #loansSection .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;}
+  #loansSection .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
+  #loansSection .card .label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+  #loansSection .card .value{font-size:22px;font-weight:700;margin-top:4px;}
+  #loansSection .card.income .value{color:var(--income);}
+  #loansSection .card.expense .value{color:var(--expense);}
+
+  /* One card per loan */
+  #loansSection .loansGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+  #loansSection .loanCard{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px;}
+  #loansSection .loanCardHead{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  #loansSection .loanCardName{font-size:14.5px;font-weight:700;}
+  #loansSection .loanBadge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;}
+  #loansSection .loanBadge.ok{background:var(--income-soft);color:var(--income);}
+  #loansSection .loanBadge.warn{background:var(--expense-soft);color:var(--expense);}
+  #loansSection .loanBadge.active{background:var(--accent-soft);color:var(--accent);}
+
+  /* Paid-off progress bar */
+  #loansSection .loanProgressTrack{height:8px;border-radius:999px;background:var(--border);overflow:hidden;}
+  #loansSection .loanProgressFill{height:100%;border-radius:999px;background:var(--accent);transition:width .25s ease;}
+  #loansSection .loanProgressFill.full{background:var(--income);}
+  #loansSection .loanProgressFill.over{background:var(--expense);}
+  #loansSection .loanProgressMeta{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);}
+
+  /* Principal / Payment (editable) + Paid / Balance (read-only) */
+  #loansSection .loanStats{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;}
+  #loansSection .loanStat{display:flex;flex-direction:column;gap:3px;}
+  #loansSection .loanStat .fLabel{font-size:10.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.02em;}
+  #loansSection .loanStat input[type=number]{width:100%;padding:7px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13.5px;text-align:right;}
+  #loansSection .loanStat input[type=number]:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  #loansSection .loanStat .statValue{padding:7px 0;font-size:13.5px;font-weight:700;text-align:right;color:var(--text);}
+  #loansSection .loanStat.balanceWarn .statValue{color:var(--expense);}
+  #loansSection .loanStat.balanceGood .statValue{color:var(--income);}
+
+  /* Payment history — collapsed by default, so the card isn't a wall of rows */
+  #loansSection .loanHistory{border-top:1px solid var(--border);padding-top:10px;}
+  #loansSection .loanHistory summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--accent);list-style:none;display:flex;align-items:center;gap:6px;}
+  #loansSection .loanHistory summary::-webkit-details-marker{display:none;}
+  #loansSection .loanHistory summary::before{content:"\25B8";font-size:10px;display:inline-block;transition:transform .15s ease;}
+  #loansSection .loanHistory[open] summary::before{transform:rotate(90deg);}
+  #loansSection .loanPaymentsEmpty{font-size:12.5px;color:var(--muted);margin:8px 0;}
+  #loansSection .loanPaymentsList{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:140px;overflow-y:auto;}
   #loansSection .loanPaymentEntry{display:flex;align-items:center;gap:10px;font-size:12.5px;}
   #loansSection .loanPaymentEntry .ppDate{color:var(--muted);width:98px;flex:none;}
   #loansSection .loanPaymentEntry .ppAmount{flex:1;text-align:left;font-weight:600;}
@@ -301,6 +329,11 @@
   #loansSection .loanPaymentAdd input[type=date]{padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:12.5px;}
   #loansSection .loanPaymentAdd input[type=number]{width:100px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:12.5px;text-align:right;}
   #loansSection .loanPaymentAdd button{padding:6px 10px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;}
+
+  #loansSection .loanAddRow{margin-top:18px;max-width:420px;}
+  #loansSection .addrow{display:flex;gap:8px;}
+  #loansSection .addrow input{flex:1;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);font-size:13px;}
+  #loansSection .addrow button{padding:9px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
 </style>
 <style>
   .converterEmbed{margin-top:18px;padding-top:16px;border-top:2px solid var(--border);}
@@ -365,14 +398,18 @@
 
 <!-- LOANS: a standing loan tracker (principal / monthly payment / remaining balance), separate from the monthly budget -->
 <section id="loansSection" style="display:none;">
-  <div class="panel">
+  <div class="loansIntro">
     <h2><span class="dot"></span><span id="loansHeading">Loans</span></h2>
-    <div id="loansRows"></div>
-    <div class="addrow"><input id="newLoanName" placeholder="Add loan..."><button id="addLoanBtn" onclick="addLoan()">Add</button></div>
-    <div class="loansTotals">
-      <span><span id="totalPaymentLabel">Total Monthly Payment</span>: <span id="loansTotalPayment">SAR 0</span></span>
-      <span><span id="totalBalanceLabel">Total Remaining Balance</span>: <span id="loansTotalBalance">SAR 0</span></span>
+    <div class="grid">
+      <div class="card"><div class="label" id="totalPrincipalLabel">Total Principal</div><div class="value" id="loansTotalPrincipal">SAR 0</div></div>
+      <div class="card"><div class="label" id="totalPaymentLabel">Total Monthly Payment</div><div class="value" id="loansTotalPayment">SAR 0</div></div>
+      <div class="card income"><div class="label" id="totalPaidLabel">Total Paid</div><div class="value" id="loansTotalPaid">SAR 0</div></div>
+      <div class="card expense"><div class="label" id="totalBalanceLabel">Total Remaining Balance</div><div class="value" id="loansTotalBalance">SAR 0</div></div>
     </div>
+  </div>
+  <div class="loansGrid" id="loansRows"></div>
+  <div class="loanAddRow">
+    <div class="addrow"><input id="newLoanName" placeholder="Add loan..."><button id="addLoanBtn" onclick="addLoan()">Add</button></div>
   </div>
 </section>
 
@@ -501,7 +538,12 @@
       totalBalanceLabel: "Total Remaining Balance",
       paymentsLabel: "Payments",
       noPaymentsYet: "No payments logged yet.",
-      paymentAmountPlaceholder: "Amount"
+      paymentAmountPlaceholder: "Amount",
+      totalPrincipalLabel: "Total Principal",
+      totalPaidLabel: "Total Paid",
+      paidOffLabel: "Paid off",
+      overpaidLabel: "Check principal",
+      historyLabel: "Payment history"
     },
     ar: {
       pageTitle: "متتبع الميزانية الشخصية 2027",
@@ -568,7 +610,12 @@
       totalBalanceLabel: "إجمالي الرصيد المتبقي",
       paymentsLabel: "الدفعات",
       noPaymentsYet: "لا توجد دفعات مسجلة بعد.",
-      paymentAmountPlaceholder: "المبلغ"
+      paymentAmountPlaceholder: "المبلغ",
+      totalPrincipalLabel: "إجمالي المبلغ الأصلي",
+      totalPaidLabel: "إجمالي المدفوع",
+      paidOffLabel: "تم السداد",
+      overpaidLabel: "راجع المبلغ الأصلي",
+      historyLabel: "سجل الدفعات"
     }
   };
 
@@ -617,7 +664,9 @@
     if(newExpenseEl) newExpenseEl.placeholder = t("addExpensePlaceholder");
     setText("loansHeading", "loansHeading");
     setText("addLoanBtn", "addBtn");
+    setText("totalPrincipalLabel", "totalPrincipalLabel");
     setText("totalPaymentLabel", "totalPaymentLabel");
+    setText("totalPaidLabel", "totalPaidLabel");
     setText("totalBalanceLabel", "totalBalanceLabel");
     var newLoanEl = document.getElementById("newLoanName");
     if(newLoanEl) newLoanEl.placeholder = t("addLoanPlaceholder");
@@ -1380,41 +1429,87 @@
     if(loansEl) loansEl.style.display = viewingLoans ? "" : "none";
   }
 
+  // Session-only UI state: which loans' payment-history panels are expanded.
+  // Not persisted — every loan starts collapsed on a fresh page load.
+  var loanHistoryExpanded = {};
+
   function renderLoans(){
     var container = document.getElementById("loansRows");
     if(!container || !state) return;
     container.innerHTML = "";
     (state.loans || []).forEach(function(loan){
       if(!loan.payments) loan.payments = [];
-      var row = document.createElement("div");
-      row.className = "loanRow";
+      var card = document.createElement("div");
+      card.className = "loanCard";
 
+      // --- Header: name + a status badge (paid off / needs a look / % paid) ---
+      var head = document.createElement("div");
+      head.className = "loanCardHead";
       var nameEl = document.createElement("div");
-      nameEl.className = "loanName";
+      nameEl.className = "loanCardName";
       nameEl.textContent = catLabel(loan.name);
-      row.appendChild(nameEl);
+      head.appendChild(nameEl);
+      var badge = document.createElement("span");
+      badge.className = "loanBadge";
+      head.appendChild(badge);
+      card.appendChild(head);
 
-      var paidValueEl = null, balanceValueEl = null;
+      // --- Progress bar: Paid / Principal ---
+      var track = document.createElement("div");
+      track.className = "loanProgressTrack";
+      var fill = document.createElement("div");
+      fill.className = "loanProgressFill";
+      track.appendChild(fill);
+      card.appendChild(track);
+      var meta = document.createElement("div");
+      meta.className = "loanProgressMeta";
+      var metaPaid = document.createElement("span");
+      var metaPrincipal = document.createElement("span");
+      meta.appendChild(metaPaid);
+      meta.appendChild(metaPrincipal);
+      card.appendChild(meta);
 
-      // Paid = sum of the payments log; Balance = Principal - Paid.
-      // Recomputed whenever the log or the principal changes; sync=true also
-      // pushes the new Paid total up to the sheet's single Paid column.
+      var paidValueEl = null, balanceValueEl = null, balanceStatEl = null;
+
+      // Paid = sum of the payments log; Balance = Principal - Paid. Recomputed
+      // whenever the log or the principal changes; sync=true also pushes the
+      // new Paid total up to the sheet's single Paid column.
       function recalcPaidAndBalance(sync){
         var paid = 0;
         loan.payments.forEach(function(p){ paid += (parseFloat(p.amount) || 0); });
         loan.paid = paid;
-        var bal = (parseFloat(loan.principal) || 0) - paid;
+        var principal = parseFloat(loan.principal) || 0;
+        var bal = principal - paid;
         loan.balance = bal;
         if(paidValueEl) paidValueEl.textContent = fmt(paid);
         if(balanceValueEl) balanceValueEl.textContent = fmt(bal);
+
+        var pct = principal > 0 ? Math.max(0, Math.min(100, (paid / principal) * 100)) : 0;
+        fill.style.width = pct + "%";
+        fill.className = "loanProgressFill" + (bal < 0 ? " over" : (bal === 0 && principal > 0 ? " full" : ""));
+        metaPaid.textContent = fmt(paid) + " " + t("paidLabel").toLowerCase();
+        metaPrincipal.textContent = Math.round(pct) + "%";
+
+        if(balanceStatEl){
+          balanceStatEl.classList.remove("balanceWarn", "balanceGood");
+          if(bal < 0) balanceStatEl.classList.add("balanceWarn");
+          else if(bal === 0 && principal > 0) balanceStatEl.classList.add("balanceGood");
+        }
+        badge.className = "loanBadge" + (bal < 0 ? " warn" : (bal === 0 && principal > 0 ? " ok" : " active"));
+        badge.textContent = bal < 0 ? t("overpaidLabel") : (bal === 0 && principal > 0 ? t("paidOffLabel") : Math.round(pct) + "%");
+
         saveLocal();
         renderLoanTotals();
         if(sync) writeLoanCell(loan.name, "paid", paid);
       }
 
+      // --- Principal / Payment-per-month (editable) ---
+      var stats = document.createElement("div");
+      stats.className = "loanStats";
+
       function field(key, labelKey, step){
         var wrap = document.createElement("div");
-        wrap.className = "loanField";
+        wrap.className = "loanStat";
         var lab = document.createElement("span");
         lab.className = "fLabel";
         lab.textContent = t(labelKey);
@@ -1444,43 +1539,44 @@
         wrap.appendChild(input);
         return wrap;
       }
-      row.appendChild(field("principal", "principalLabel", "1"));
-      row.appendChild(field("payment", "paymentLabel", "0.01"));
+      stats.appendChild(field("principal", "principalLabel", "1"));
+      stats.appendChild(field("payment", "paymentLabel", "0.01"));
 
-      // Paid: read-only, the sum of the payments log below.
-      var paidWrap = document.createElement("div");
-      paidWrap.className = "loanField loanBalance";
-      var paidLab = document.createElement("span");
-      paidLab.className = "fLabel";
-      paidLab.textContent = t("paidLabel");
-      paidWrap.appendChild(paidLab);
-      paidValueEl = document.createElement("span");
-      paidValueEl.className = "balanceValue";
+      // --- Paid / Balance (read-only, derived from the payments log) ---
+      function readOnlyStat(labelKey){
+        var wrap = document.createElement("div");
+        wrap.className = "loanStat";
+        var lab = document.createElement("span");
+        lab.className = "fLabel";
+        lab.textContent = t(labelKey);
+        wrap.appendChild(lab);
+        var val = document.createElement("div");
+        val.className = "statValue";
+        wrap.appendChild(val);
+        return { wrap: wrap, val: val };
+      }
+      var paidStat = readOnlyStat("paidLabel");
+      paidValueEl = paidStat.val;
       paidValueEl.textContent = fmt(loan.paid || 0);
-      paidWrap.appendChild(paidValueEl);
-      row.appendChild(paidWrap);
+      stats.appendChild(paidStat.wrap);
 
-      // Remaining balance: read-only, always Principal - Paid.
-      var balWrap = document.createElement("div");
-      balWrap.className = "loanField loanBalance";
-      var balLab = document.createElement("span");
-      balLab.className = "fLabel";
-      balLab.textContent = t("balanceLabel");
-      balWrap.appendChild(balLab);
-      balanceValueEl = document.createElement("span");
-      balanceValueEl.className = "balanceValue";
+      var balStat = readOnlyStat("balanceLabel");
+      balanceValueEl = balStat.val;
+      balanceStatEl = balStat.wrap;
       balanceValueEl.textContent = fmt((parseFloat(loan.principal) || 0) - (parseFloat(loan.paid) || 0));
-      balWrap.appendChild(balanceValueEl);
-      row.appendChild(balWrap);
+      stats.appendChild(balStat.wrap);
 
-      // --- Payments log: a running history of what's been paid toward this loan ---
-      var logWrap = document.createElement("div");
-      logWrap.className = "loanPayments";
+      card.appendChild(stats);
 
-      var logHeading = document.createElement("div");
-      logHeading.className = "loanPaymentsHeading";
-      logHeading.textContent = t("paymentsLabel");
-      logWrap.appendChild(logHeading);
+      // --- Payments log: collapsed by default, expand to see / add / remove entries ---
+      var details = document.createElement("details");
+      details.className = "loanHistory";
+      details.open = !!loanHistoryExpanded[loan.name];
+      details.ontoggle = function(){ loanHistoryExpanded[loan.name] = details.open; };
+
+      var summary = document.createElement("summary");
+      summary.textContent = t("historyLabel") + (loan.payments.length ? " (" + loan.payments.length + ")" : "");
+      details.appendChild(summary);
 
       var logList = document.createElement("div");
       logList.className = "loanPaymentsList";
@@ -1507,6 +1603,7 @@
           del.onclick = function(){
             var idx = loan.payments.indexOf(p);
             if(idx > -1) loan.payments.splice(idx, 1);
+            loanHistoryExpanded[loan.name] = true;
             recalcPaidAndBalance(true);
             renderLoans();
           };
@@ -1516,7 +1613,7 @@
           logList.appendChild(entry);
         });
       }
-      logWrap.appendChild(logList);
+      details.appendChild(logList);
 
       var addWrap = document.createElement("div");
       addWrap.className = "loanPaymentAdd";
@@ -1536,31 +1633,40 @@
         if(isNaN(amt) || amt <= 0) return;
         var dateVal = dateInput.value || new Date().toISOString().slice(0, 10);
         loan.payments.push({ date: dateVal, amount: amt });
+        loanHistoryExpanded[loan.name] = true;
         recalcPaidAndBalance(true);
         renderLoans();
       };
       addWrap.appendChild(dateInput);
       addWrap.appendChild(amountInput);
       addWrap.appendChild(addBtn);
-      logWrap.appendChild(addWrap);
+      details.appendChild(addWrap);
 
-      row.appendChild(logWrap);
+      card.appendChild(details);
 
-      container.appendChild(row);
+      // Paint the progress bar / badge with today's numbers before it's ever touched.
+      recalcPaidAndBalance(false);
+
+      container.appendChild(card);
     });
     renderLoanTotals();
   }
 
   function renderLoanTotals(){
-    var totalPayment = 0, totalPaid = 0, totalBalance = 0;
+    var totalPrincipal = 0, totalPayment = 0, totalPaid = 0, totalBalance = 0;
     (state && state.loans || []).forEach(function(loan){
+      totalPrincipal += (parseFloat(loan.principal) || 0);
       totalPayment += (parseFloat(loan.payment) || 0);
       totalPaid += (parseFloat(loan.paid) || 0);
       totalBalance += (parseFloat(loan.principal) || 0) - (parseFloat(loan.paid) || 0);
     });
+    var prEl = document.getElementById("loansTotalPrincipal");
     var pEl = document.getElementById("loansTotalPayment");
+    var pdEl = document.getElementById("loansTotalPaid");
     var bEl = document.getElementById("loansTotalBalance");
+    if(prEl) prEl.textContent = fmt(totalPrincipal);
     if(pEl) pEl.textContent = fmt(totalPayment);
+    if(pdEl) pdEl.textContent = fmt(totalPaid);
     if(bEl) bEl.textContent = fmt(totalBalance);
   }
 
