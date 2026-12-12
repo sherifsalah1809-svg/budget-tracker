@@ -287,6 +287,20 @@
   #loansSection .addrow input{flex:1;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13px;}
   #loansSection .addrow button{padding:7px 12px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
   #loansSection .loansTotals{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;margin-top:10px;padding-top:10px;border-top:2px solid var(--border);font-weight:700;font-size:14px;}
+  /* Per-loan running payments log */
+  #loansSection .loanPayments{flex:1 1 100%;margin-top:6px;padding-top:8px;border-top:1px dashed var(--border);}
+  #loansSection .loanPaymentsHeading{font-size:10.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.02em;margin-bottom:6px;}
+  #loansSection .loanPaymentsEmpty{font-size:12.5px;color:var(--muted);margin-bottom:6px;}
+  #loansSection .loanPaymentsList{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;max-height:140px;overflow-y:auto;}
+  #loansSection .loanPaymentEntry{display:flex;align-items:center;gap:10px;font-size:12.5px;}
+  #loansSection .loanPaymentEntry .ppDate{color:var(--muted);width:98px;flex:none;}
+  #loansSection .loanPaymentEntry .ppAmount{flex:1;text-align:left;font-weight:600;}
+  #loansSection .loanPaymentEntry .ppDel{background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;padding:0 4px;line-height:1;}
+  #loansSection .loanPaymentEntry .ppDel:hover{color:var(--expense);}
+  #loansSection .loanPaymentAdd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  #loansSection .loanPaymentAdd input[type=date]{padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:12.5px;}
+  #loansSection .loanPaymentAdd input[type=number]{width:100px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:12.5px;text-align:right;}
+  #loansSection .loanPaymentAdd button{padding:6px 10px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;}
 </style>
 <style>
   .converterEmbed{margin-top:18px;padding-top:16px;border-top:2px solid var(--border);}
@@ -400,7 +414,7 @@
 
   var DEFAULT_LOANS = ["Tamara Loan", "Tabby Loan", "Dina Loan", "Other Loans"];
   function defaultLoans(){
-    return DEFAULT_LOANS.map(function(n){ return { name: n, principal: 0, payment: 0, paid: 0, balance: 0 }; });
+    return DEFAULT_LOANS.map(function(n){ return { name: n, principal: 0, payment: 0, paid: 0, balance: 0, payments: [] }; });
   }
 
   // --- Language switch (English / Arabic), with flags, across every screen ---
@@ -484,7 +498,10 @@
       balanceLabel: "Balance",
       addLoanPlaceholder: "Add loan...",
       totalPaymentLabel: "Total Monthly Payment",
-      totalBalanceLabel: "Total Remaining Balance"
+      totalBalanceLabel: "Total Remaining Balance",
+      paymentsLabel: "Payments",
+      noPaymentsYet: "No payments logged yet.",
+      paymentAmountPlaceholder: "Amount"
     },
     ar: {
       pageTitle: "متتبع الميزانية الشخصية 2027",
@@ -548,7 +565,10 @@
       balanceLabel: "الرصيد المتبقي",
       addLoanPlaceholder: "أضف قرضًا...",
       totalPaymentLabel: "إجمالي الأقساط الشهرية",
-      totalBalanceLabel: "إجمالي الرصيد المتبقي"
+      totalBalanceLabel: "إجمالي الرصيد المتبقي",
+      paymentsLabel: "الدفعات",
+      noPaymentsYet: "لا توجد دفعات مسجلة بعد.",
+      paymentAmountPlaceholder: "المبلغ"
     }
   };
 
@@ -801,7 +821,17 @@
     loanRowMap = parsed.rowMap;
     loanTotalRow = parsed.totalRow;
     if(!state) state = defaultState();
-    state.loans = parsed.loans.length ? parsed.loans : defaultLoans();
+    // The sheet only carries one aggregate "Paid" number per loan — the detailed
+    // payment-by-payment log lives in this browser only, so carry it over here
+    // rather than losing it on every refetch.
+    var prevByName = {};
+    (state.loans || []).forEach(function(l){ prevByName[l.name] = l; });
+    var loans = parsed.loans.length ? parsed.loans : defaultLoans();
+    loans.forEach(function(loan){
+      var prev = prevByName[loan.name];
+      loan.payments = (prev && prev.payments) ? prev.payments : [];
+    });
+    state.loans = loans;
     saveLocal();
   }
 
@@ -839,7 +869,7 @@
 
     if(!usingSheets || !sheetsApi){
       state.loans = state.loans || [];
-      state.loans.push({ name: name, principal: 0, payment: 0, paid: 0, balance: 0 });
+      state.loans.push({ name: name, principal: 0, payment: 0, paid: 0, balance: 0, payments: [] });
       saveLocal();
       renderLoans();
       return;
@@ -1305,6 +1335,7 @@
     if(!container || !state) return;
     container.innerHTML = "";
     (state.loans || []).forEach(function(loan){
+      if(!loan.payments) loan.payments = [];
       var row = document.createElement("div");
       row.className = "loanRow";
 
@@ -1313,16 +1344,25 @@
       nameEl.textContent = catLabel(loan.name);
       row.appendChild(nameEl);
 
-      var balanceValueEl = null;
-      // Balance = Principal - Paid, recomputed the moment either one changes.
-      function recalcBalance(){
-        var bal = (parseFloat(loan.principal) || 0) - (parseFloat(loan.paid) || 0);
+      var paidValueEl = null, balanceValueEl = null;
+
+      // Paid = sum of the payments log; Balance = Principal - Paid.
+      // Recomputed whenever the log or the principal changes; sync=true also
+      // pushes the new Paid total up to the sheet's single Paid column.
+      function recalcPaidAndBalance(sync){
+        var paid = 0;
+        loan.payments.forEach(function(p){ paid += (parseFloat(p.amount) || 0); });
+        loan.paid = paid;
+        var bal = (parseFloat(loan.principal) || 0) - paid;
         loan.balance = bal;
+        if(paidValueEl) paidValueEl.textContent = fmt(paid);
         if(balanceValueEl) balanceValueEl.textContent = fmt(bal);
+        saveLocal();
         renderLoanTotals();
+        if(sync) writeLoanCell(loan.name, "paid", paid);
       }
 
-      function field(key, labelKey, step, onChangeAlso){
+      function field(key, labelKey, step){
         var wrap = document.createElement("div");
         wrap.className = "loanField";
         var lab = document.createElement("span");
@@ -1340,7 +1380,7 @@
           if(isNaN(v) || v < 0) v = 0;
           loan[key] = v;
           saveLocal();
-          if(onChangeAlso) onChangeAlso();
+          if(key === "principal") recalcPaidAndBalance(false);
           else renderLoanTotals();
         };
         input.onchange = function(){
@@ -1349,14 +1389,26 @@
           loan[key] = v;
           saveLocal();
           writeLoanCell(loan.name, key, v);
-          if(onChangeAlso) onChangeAlso();
+          if(key === "principal") recalcPaidAndBalance(false);
         };
         wrap.appendChild(input);
         return wrap;
       }
-      row.appendChild(field("principal", "principalLabel", "1", recalcBalance));
+      row.appendChild(field("principal", "principalLabel", "1"));
       row.appendChild(field("payment", "paymentLabel", "0.01"));
-      row.appendChild(field("paid", "paidLabel", "1", recalcBalance));
+
+      // Paid: read-only, the sum of the payments log below.
+      var paidWrap = document.createElement("div");
+      paidWrap.className = "loanField loanBalance";
+      var paidLab = document.createElement("span");
+      paidLab.className = "fLabel";
+      paidLab.textContent = t("paidLabel");
+      paidWrap.appendChild(paidLab);
+      paidValueEl = document.createElement("span");
+      paidValueEl.className = "balanceValue";
+      paidValueEl.textContent = fmt(loan.paid || 0);
+      paidWrap.appendChild(paidValueEl);
+      row.appendChild(paidWrap);
 
       // Remaining balance: read-only, always Principal - Paid.
       var balWrap = document.createElement("div");
@@ -1370,6 +1422,79 @@
       balanceValueEl.textContent = fmt((parseFloat(loan.principal) || 0) - (parseFloat(loan.paid) || 0));
       balWrap.appendChild(balanceValueEl);
       row.appendChild(balWrap);
+
+      // --- Payments log: a running history of what's been paid toward this loan ---
+      var logWrap = document.createElement("div");
+      logWrap.className = "loanPayments";
+
+      var logHeading = document.createElement("div");
+      logHeading.className = "loanPaymentsHeading";
+      logHeading.textContent = t("paymentsLabel");
+      logWrap.appendChild(logHeading);
+
+      var logList = document.createElement("div");
+      logList.className = "loanPaymentsList";
+      if(!loan.payments.length){
+        var empty = document.createElement("div");
+        empty.className = "loanPaymentsEmpty";
+        empty.textContent = t("noPaymentsYet");
+        logList.appendChild(empty);
+      } else {
+        loan.payments.slice().sort(function(a, b){ return (a.date || "") < (b.date || "") ? 1 : -1; }).forEach(function(p){
+          var entry = document.createElement("div");
+          entry.className = "loanPaymentEntry";
+          var d = document.createElement("span");
+          d.className = "ppDate";
+          d.textContent = p.date || "";
+          var a = document.createElement("span");
+          a.className = "ppAmount";
+          a.textContent = fmt(parseFloat(p.amount) || 0);
+          var del = document.createElement("button");
+          del.className = "ppDel";
+          del.type = "button";
+          del.title = "Delete";
+          del.textContent = "×";
+          del.onclick = function(){
+            var idx = loan.payments.indexOf(p);
+            if(idx > -1) loan.payments.splice(idx, 1);
+            recalcPaidAndBalance(true);
+            renderLoans();
+          };
+          entry.appendChild(d);
+          entry.appendChild(a);
+          entry.appendChild(del);
+          logList.appendChild(entry);
+        });
+      }
+      logWrap.appendChild(logList);
+
+      var addWrap = document.createElement("div");
+      addWrap.className = "loanPaymentAdd";
+      var dateInput = document.createElement("input");
+      dateInput.type = "date";
+      try{ dateInput.value = new Date().toISOString().slice(0, 10); }catch(e){ /* leave blank */ }
+      var amountInput = document.createElement("input");
+      amountInput.type = "number";
+      amountInput.min = "0";
+      amountInput.step = "0.01";
+      amountInput.placeholder = t("paymentAmountPlaceholder");
+      var addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.textContent = t("addBtn");
+      addBtn.onclick = function(){
+        var amt = parseFloat(amountInput.value);
+        if(isNaN(amt) || amt <= 0) return;
+        var dateVal = dateInput.value || new Date().toISOString().slice(0, 10);
+        loan.payments.push({ date: dateVal, amount: amt });
+        recalcPaidAndBalance(true);
+        renderLoans();
+      };
+      addWrap.appendChild(dateInput);
+      addWrap.appendChild(amountInput);
+      addWrap.appendChild(addBtn);
+      logWrap.appendChild(addWrap);
+
+      row.appendChild(logWrap);
 
       container.appendChild(row);
     });
