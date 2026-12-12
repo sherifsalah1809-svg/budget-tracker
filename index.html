@@ -907,30 +907,50 @@
     return yr + "-" + mon + "-01";
   }
 
-  // One-time, per loan: when a loan's name matches an existing monthly expense
+  // Collapses a payments log down to one entry per unique (date, amount) pair.
+  // A previous version of the auto-import below re-ran on every poll and kept
+  // re-adding the same installments on top of each other; this both prevents
+  // that going forward and self-heals any log that already got inflated that
+  // way (duplicate entries, by definition, share both their date and amount).
+  function dedupePayments(payments){
+    var seen = {}, out = [];
+    (payments || []).forEach(function(p){
+      var key = (p.date || "") + "|" + (parseFloat(p.amount) || 0);
+      if(seen[key]) return;
+      seen[key] = true;
+      out.push(p);
+    });
+    return out;
+  }
+
+  // Per loan, per month: when a loan's name matches an existing monthly expense
   // category exactly (as "Tamara Loan" and "Tabby Loan" already do, since those
   // categories were tracked as regular monthly expenses before the Loans tab
-  // existed), pull every month's non-zero amount into that loan's payments log
-  // as an installment, so the history already in the budget doesn't have to be
-  // retyped by hand. Runs once per loan (flagged), and only once both the
-  // budget sheet and the loans sheet have finished their first real fetch, so
-  // it never seeds from empty/local-only placeholder data.
+  // existed), make sure every month's non-zero amount has a matching entry in
+  // that loan's payments log, so the history already in the budget doesn't have
+  // to be retyped by hand. Keyed on date rather than a "ran once" flag, so it's
+  // safe to call on every poll: a month that's already logged is left alone,
+  // and nothing is ever added twice.
   function autoImportKnownLoanInstallments(){
     if(!state || !state.loans || !state.months) return;
     var changed = false;
     state.loans.forEach(function(loan){
-      if(loan.importedFromBudget) return;
-      loan.importedFromBudget = true;
-      var found = false;
-      loan.payments = loan.payments || [];
+      var before = loan.payments || [];
+      var deduped = dedupePayments(before);
+      var datesPresent = {};
+      deduped.forEach(function(p){ datesPresent[p.date] = true; });
+      var found = deduped.length !== before.length; // dedupe alone counts as a change
       MONTHS.forEach(function(m){
         var md = state.months[m];
         var val = md && md.expense ? (parseFloat(md.expense[loan.name]) || 0) : 0;
-        if(val > 0){
-          loan.payments.push({ date: monthKeyToDateISO(m), amount: val });
+        var iso = monthKeyToDateISO(m);
+        if(val > 0 && !datesPresent[iso]){
+          deduped.push({ date: iso, amount: val });
+          datesPresent[iso] = true;
           found = true;
         }
       });
+      loan.payments = deduped;
       if(found){
         changed = true;
         var paid = 0;
