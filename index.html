@@ -282,6 +282,7 @@
   #loansSection .loanField .fLabel{font-size:10.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.02em;}
   #loansSection .loanField input[type=number]{width:108px;padding:7px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13px;text-align:right;}
   #loansSection .loanField input[type=number]:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  #loansSection .loanBalance .balanceValue{display:inline-block;width:108px;padding:7px 8px;font-size:13px;font-weight:700;text-align:right;color:var(--text);}
   #loansSection .addrow{display:flex;gap:8px;margin-top:10px;}
   #loansSection .addrow input{flex:1;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13px;}
   #loansSection .addrow button{padding:7px 12px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
@@ -399,7 +400,7 @@
 
   var DEFAULT_LOANS = ["Tamara Loan", "Tabby Loan", "Dina Loan", "Other Loans"];
   function defaultLoans(){
-    return DEFAULT_LOANS.map(function(n){ return { name: n, principal: 0, payment: 0, balance: 0 }; });
+    return DEFAULT_LOANS.map(function(n){ return { name: n, principal: 0, payment: 0, paid: 0, balance: 0 }; });
   }
 
   // --- Language switch (English / Arabic), with flags, across every screen ---
@@ -479,6 +480,7 @@
       loansHeading: "Loans",
       principalLabel: "Principal",
       paymentLabel: "Payment/mo",
+      paidLabel: "Paid",
       balanceLabel: "Balance",
       addLoanPlaceholder: "Add loan...",
       totalPaymentLabel: "Total Monthly Payment",
@@ -542,6 +544,7 @@
       loansHeading: "القروض",
       principalLabel: "المبلغ الأصلي",
       paymentLabel: "القسط الشهري",
+      paidLabel: "المدفوع",
       balanceLabel: "الرصيد المتبقي",
       addLoanPlaceholder: "أضف قرضًا...",
       totalPaymentLabel: "إجمالي الأقساط الشهرية",
@@ -629,7 +632,7 @@
   // Loans tab: its own sheet ("Loans 2027"), columns A Name / B Principal / C Monthly Payment / D Remaining Balance
   var LOANS_SHEET_TITLE = "Loans 2027";
   var LOANS_SHEET_GID = 971526259;
-  var LOANS_RANGE_ALL = "'" + LOANS_SHEET_TITLE + "'!A1:D100";
+  var LOANS_RANGE_ALL = "'" + LOANS_SHEET_TITLE + "'!A1:E100";
   var loanRowMap = {};  // loan name -> 1-based sheet row
   var loanTotalRow = null;
 
@@ -788,7 +791,8 @@
       if(a.toUpperCase() === "TOTAL"){ totalRow = rowNum; return; }
       rowMap[a] = rowNum;
       var num = function(raw){ return parseFloat(String(raw == null ? "0" : raw).replace(/,/g, "")) || 0; };
-      loans.push({ name: a, principal: num(r[1]), payment: num(r[2]), balance: num(r[3]) });
+      var principal = num(r[1]), paid = num(r[3]);
+      loans.push({ name: a, principal: principal, payment: num(r[2]), paid: paid, balance: num(r[4]) || (principal - paid) });
     });
     return { loans: loans, rowMap: rowMap, totalRow: totalRow };
   }
@@ -813,10 +817,11 @@
     return Promise.all([refetchSheet(), refetchLoansSheet()]);
   }
 
-  // Writes one loan's field straight to its sheet cell.
+  // Writes one loan's field straight to its sheet cell. Balance (column E) is never
+  // written directly — it's a =Principal-Paid formula the sheet itself computes.
   function writeLoanCell(name, field, v){
     var row = loanRowMap[name];
-    var colMap = { principal: "B", payment: "C", balance: "D" };
+    var colMap = { principal: "B", payment: "C", paid: "D" };
     if(!usingSheets || !sheetsApi || !row || !colMap[field]){ setSyncBadge(usingSheets ? "error" : "local"); return; }
     var range = "'" + LOANS_SHEET_TITLE + "'!" + colMap[field] + row;
     setSyncBadge("saving");
@@ -834,7 +839,7 @@
 
     if(!usingSheets || !sheetsApi){
       state.loans = state.loans || [];
-      state.loans.push({ name: name, principal: 0, payment: 0, balance: 0 });
+      state.loans.push({ name: name, principal: 0, payment: 0, paid: 0, balance: 0 });
       saveLocal();
       renderLoans();
       return;
@@ -851,6 +856,12 @@
         spreadsheetId: SPREADSHEET_ID,
         range: "'" + LOANS_SHEET_TITLE + "'!A" + newRow + ":D" + newRow,
         values: [[name, 0, 0, 0]]
+      }).then(function(){
+        return sheetsApi.update_formulas({
+          spreadsheetId: SPREADSHEET_ID,
+          range: "'" + LOANS_SHEET_TITLE + "'!E" + newRow,
+          formulas: [["=B" + newRow + "-D" + newRow]]
+        });
       });
     }).then(function(){
       setSyncBadge("synced");
@@ -1302,7 +1313,16 @@
       nameEl.textContent = catLabel(loan.name);
       row.appendChild(nameEl);
 
-      function field(key, labelKey, step){
+      var balanceValueEl = null;
+      // Balance = Principal - Paid, recomputed the moment either one changes.
+      function recalcBalance(){
+        var bal = (parseFloat(loan.principal) || 0) - (parseFloat(loan.paid) || 0);
+        loan.balance = bal;
+        if(balanceValueEl) balanceValueEl.textContent = fmt(bal);
+        renderLoanTotals();
+      }
+
+      function field(key, labelKey, step, onChangeAlso){
         var wrap = document.createElement("div");
         wrap.className = "loanField";
         var lab = document.createElement("span");
@@ -1320,7 +1340,8 @@
           if(isNaN(v) || v < 0) v = 0;
           loan[key] = v;
           saveLocal();
-          renderLoanTotals();
+          if(onChangeAlso) onChangeAlso();
+          else renderLoanTotals();
         };
         input.onchange = function(){
           var v = parseFloat(input.value);
@@ -1328,13 +1349,27 @@
           loan[key] = v;
           saveLocal();
           writeLoanCell(loan.name, key, v);
+          if(onChangeAlso) onChangeAlso();
         };
         wrap.appendChild(input);
         return wrap;
       }
-      row.appendChild(field("principal", "principalLabel", "1"));
+      row.appendChild(field("principal", "principalLabel", "1", recalcBalance));
       row.appendChild(field("payment", "paymentLabel", "0.01"));
-      row.appendChild(field("balance", "balanceLabel", "1"));
+      row.appendChild(field("paid", "paidLabel", "1", recalcBalance));
+
+      // Remaining balance: read-only, always Principal - Paid.
+      var balWrap = document.createElement("div");
+      balWrap.className = "loanField loanBalance";
+      var balLab = document.createElement("span");
+      balLab.className = "fLabel";
+      balLab.textContent = t("balanceLabel");
+      balWrap.appendChild(balLab);
+      balanceValueEl = document.createElement("span");
+      balanceValueEl.className = "balanceValue";
+      balanceValueEl.textContent = fmt((parseFloat(loan.principal) || 0) - (parseFloat(loan.paid) || 0));
+      balWrap.appendChild(balanceValueEl);
+      row.appendChild(balWrap);
 
       container.appendChild(row);
     });
@@ -1342,10 +1377,11 @@
   }
 
   function renderLoanTotals(){
-    var totalPayment = 0, totalBalance = 0;
+    var totalPayment = 0, totalPaid = 0, totalBalance = 0;
     (state && state.loans || []).forEach(function(loan){
       totalPayment += (parseFloat(loan.payment) || 0);
-      totalBalance += (parseFloat(loan.balance) || 0);
+      totalPaid += (parseFloat(loan.paid) || 0);
+      totalBalance += (parseFloat(loan.principal) || 0) - (parseFloat(loan.paid) || 0);
     });
     var pEl = document.getElementById("loansTotalPayment");
     var bEl = document.getElementById("loansTotalBalance");
