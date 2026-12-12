@@ -844,7 +844,57 @@
   }
 
   function refetchAll(){
-    return Promise.all([refetchSheet(), refetchLoansSheet()]);
+    return Promise.all([refetchSheet(), refetchLoansSheet()]).then(function(){
+      autoImportKnownLoanInstallments();
+    });
+  }
+
+  // Month label (e.g. "Dec 2026") -> the 1st of that month, ISO (e.g. "2026-12-01").
+  var MONTH_NUM = { Dec:"12", Jan:"01", Feb:"02", Mar:"03", Apr:"04", May:"05", Jun:"06", Jul:"07", Aug:"08", Sep:"09", Oct:"10", Nov:"11" };
+  function monthKeyToDateISO(m){
+    var parts = String(m || "").split(" ");
+    var mon = MONTH_NUM[parts[0]] || "01";
+    var yr = parts[1] || "2026";
+    return yr + "-" + mon + "-01";
+  }
+
+  // One-time, per loan: when a loan's name matches an existing monthly expense
+  // category exactly (as "Tamara Loan" and "Tabby Loan" already do, since those
+  // categories were tracked as regular monthly expenses before the Loans tab
+  // existed), pull every month's non-zero amount into that loan's payments log
+  // as an installment, so the history already in the budget doesn't have to be
+  // retyped by hand. Runs once per loan (flagged), and only once both the
+  // budget sheet and the loans sheet have finished their first real fetch, so
+  // it never seeds from empty/local-only placeholder data.
+  function autoImportKnownLoanInstallments(){
+    if(!state || !state.loans || !state.months) return;
+    var changed = false;
+    state.loans.forEach(function(loan){
+      if(loan.importedFromBudget) return;
+      loan.importedFromBudget = true;
+      var found = false;
+      loan.payments = loan.payments || [];
+      MONTHS.forEach(function(m){
+        var md = state.months[m];
+        var val = md && md.expense ? (parseFloat(md.expense[loan.name]) || 0) : 0;
+        if(val > 0){
+          loan.payments.push({ date: monthKeyToDateISO(m), amount: val });
+          found = true;
+        }
+      });
+      if(found){
+        changed = true;
+        var paid = 0;
+        loan.payments.forEach(function(p){ paid += (parseFloat(p.amount) || 0); });
+        loan.paid = paid;
+        loan.balance = (parseFloat(loan.principal) || 0) - paid;
+        writeLoanCell(loan.name, "paid", paid);
+      }
+    });
+    if(changed){
+      saveLocal();
+      if(viewingLoans) renderLoans();
+    }
   }
 
   // Writes one loan's field straight to its sheet cell. Balance (column E) is never
