@@ -272,38 +272,38 @@
 <style>
   /* LOANS section: a standing loan tracker, separate from the monthly budget — a summary
      dashboard plus one card per loan, instead of a cramped row of bare inputs. */
-  #loansSection{max-width:1200px;margin:16px auto 0;padding:0 20px;}
-  #loansSection h2{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px;}
-  #loansSection .dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--expense);}
-  #loansSection .loansIntro{margin-bottom:18px;}
+  #loansSection, #wishlistSection{max-width:1200px;margin:16px auto 0;padding:0 20px;}
+  #loansSection h2, #wishlistSection h2{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px;}
+  #loansSection .dot, #wishlistSection .dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--expense);}
+  #loansSection .loansIntro, #wishlistSection .loansIntro{margin-bottom:18px;}
 
   /* Top summary tiles — same visual language as the month dashboard above */
-  #loansSection .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;}
-  #loansSection .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
-  #loansSection .card .label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
-  #loansSection .card .value{font-size:22px;font-weight:700;margin-top:4px;}
-  #loansSection .card.income .value{color:var(--income);}
-  #loansSection .card.expense .value{color:var(--expense);}
+  #loansSection .grid, #wishlistSection .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;}
+  #loansSection .card, #wishlistSection .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
+  #loansSection .card .label, #wishlistSection .card .label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+  #loansSection .card .value, #wishlistSection .card .value{font-size:22px;font-weight:700;margin-top:4px;}
+  #loansSection .card.income .value, #wishlistSection .card.income .value{color:var(--income);}
+  #loansSection .card.expense .value, #wishlistSection .card.expense .value{color:var(--expense);}
 
   /* One card per loan */
-  #loansSection .loansGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
-  #loansSection .loanCard{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px;}
-  #loansSection .loanCardHead{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-  #loansSection .loanCardNameGroup{display:flex;align-items:center;gap:4px;min-width:0;}
-  #loansSection .loanCardName{font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  #loansSection .loanCardHeadRight{display:flex;align-items:center;gap:6px;flex:none;}
-  #loansSection .loanIconBtn{background:none;border:none;cursor:pointer;color:var(--muted);line-height:1;padding:2px 4px;border-radius:6px;font-size:13px;}
-  #loansSection .loanIconBtn:hover{background:var(--bg);color:var(--text);}
-  #loansSection .loanDeleteBtn{font-size:17px;}
-  #loansSection .loanDeleteBtn:hover{color:var(--expense);}
-  #loansSection .loanBadge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;}
-  #loansSection .loanRenameInput{font-size:14.5px;font-weight:700;border:1px solid var(--border);border-radius:6px;padding:2px 6px;background:var(--card);color:var(--text);min-width:0;width:120px;}
-  #loansSection .loanRenameInput.loanRenameInputError{border-color:var(--expense);}
-  #loansSection .loanDeleteConfirmText{font-size:12px;color:var(--muted);white-space:nowrap;}
-  #loansSection .loanDeleteYesBtn{background:var(--expense);color:#fff;border:none;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
-  #loansSection .loanBadge.ok{background:var(--income-soft);color:var(--income);}
-  #loansSection .loanBadge.warn{background:var(--expense-soft);color:var(--expense);}
-  #loansSection .loanBadge.active{background:var(--accent-soft);color:var(--accent);}
+  #loansSection .loansGrid, #wishlistSection .loansGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+  #loansSection .loanCard, #wishlistSection .loanCard{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px;}
+  #loansSection .loanCardHead, #wishlistSection .loanCardHead{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  #loansSection .loanCardNameGroup, #wishlistSection .loanCardNameGroup{display:flex;align-items:center;gap:4px;min-width:0;}
+  #loansSection .loanCardName, #wishlistSection .loanCardName{font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #loansSection .loanCardHeadRight, #wishlistSection .loanCardHeadRight{display:flex;align-items:center;gap:6px;flex:none;}
+  #loansSection .loanIconBtn, #wishlistSection .loanIconBtn{background:none;border:none;cursor:pointer;color:var(--muted);line-height:1;padding:2px 4px;border-radius:6px;font-size:13px;}
+  #loansSection .loanIconBtn:hover, #wishlistSection .loanIconBtn:hover{background:var(--bg);color:var(--text);}
+  #loansSection .loanDeleteBtn, #wishlistSection .loanDeleteBtn{font-size:17px;}
+  #loansSection .loanDeleteBtn:hover, #wishlistSection .loanDeleteBtn:hover{color:var(--expense);}
+  #loansSection .loanBadge, #wishlistSection .loanBadge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;}
+  #loansSection .loanRenameInput, #wishlistSection .loanRenameInput{font-size:14.5px;font-weight:700;border:1px solid var(--border);border-radius:6px;padding:2px 6px;background:var(--card);color:var(--text);min-width:0;width:120px;}
+  #loansSection .loanRenameInput.loanRenameInputError, #wishlistSection .loanRenameInput.loanRenameInputError{border-color:var(--expense);}
+  #loansSection .loanDeleteConfirmText, #wishlistSection .loanDeleteConfirmText{font-size:12px;color:var(--muted);white-space:nowrap;}
+  #loansSection .loanDeleteYesBtn, #wishlistSection .loanDeleteYesBtn{background:var(--expense);color:#fff;border:none;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
+  #loansSection .loanBadge.ok, #wishlistSection .loanBadge.ok{background:var(--income-soft);color:var(--income);}
+  #loansSection .loanBadge.warn, #wishlistSection .loanBadge.warn{background:var(--expense-soft);color:var(--expense);}
+  #loansSection .loanBadge.active, #wishlistSection .loanBadge.active{background:var(--accent-soft);color:var(--accent);}
 
   /* Paid-off progress bar */
   #loansSection .loanProgressTrack{height:8px;border-radius:999px;background:var(--border);overflow:hidden;}
@@ -324,12 +324,12 @@
   #loansSection .loanStat.balanceGood .statValue{color:var(--income);}
 
   /* Payment history — collapsed by default, so the card isn't a wall of rows */
-  #loansSection .loanHistory{border-top:1px solid var(--border);padding-top:10px;}
-  #loansSection .loanHistory summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--accent);list-style:none;display:flex;align-items:center;gap:6px;}
-  #loansSection .loanHistory summary::-webkit-details-marker{display:none;}
-  #loansSection .loanHistory summary::before{content:"\25B8";font-size:10px;display:inline-block;transition:transform .15s ease;}
-  #loansSection .loanHistory[open] summary::before{transform:rotate(90deg);}
-  #loansSection .loanPaymentsEmpty{font-size:12.5px;color:var(--muted);margin:8px 0;}
+  #loansSection .loanHistory, #wishlistSection .loanHistory{border-top:1px solid var(--border);padding-top:10px;}
+  #loansSection .loanHistory summary, #wishlistSection .loanHistory summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--accent);list-style:none;display:flex;align-items:center;gap:6px;}
+  #loansSection .loanHistory summary::-webkit-details-marker, #wishlistSection .loanHistory summary::-webkit-details-marker{display:none;}
+  #loansSection .loanHistory summary::before, #wishlistSection .loanHistory summary::before{content:"\25B8";font-size:10px;display:inline-block;transition:transform .15s ease;}
+  #loansSection .loanHistory[open] summary::before, #wishlistSection .loanHistory[open] summary::before{transform:rotate(90deg);}
+  #loansSection .loanPaymentsEmpty, #wishlistSection .loanPaymentsEmpty{font-size:12.5px;color:var(--muted);margin:8px 0;}
   #loansSection .loanPaymentsList{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:140px;overflow-y:auto;}
   #loansSection .loanPaymentEntry{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 6px;border-radius:8px;}
   #loansSection .loanPaymentEntry.isPaid{background:var(--income-soft);}
@@ -348,21 +348,35 @@
   #loansSection .loanPaymentAdd button{padding:6px 10px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;}
   #loansSection .ppAddPaidToggle{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap;}
 
-  #loansSection .loanAddGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 14px;margin-bottom:10px;}
-  #loansSection .loanAddGrid input{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13px;box-sizing:border-box;}
-  #loansSection .loanAddFirstPaid{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);cursor:pointer;margin-bottom:12px;}
-  #loansSection .loanAddSubmit{padding:9px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;}
+  .loanAddGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 14px;margin-bottom:10px;}
+  .loanAddGrid input, .loanAddGrid select{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13px;box-sizing:border-box;}
+  .loanAddFirstPaid{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);cursor:pointer;margin-bottom:12px;}
+  .loanAddSubmit{padding:9px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;}
+  .wishNotesStat{margin-bottom:12px;}
 
-  #loansSection .loansIntroHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
-  #loansSection .openAddLoanBtn{padding:9px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  #loansSection .loansIntroHead, #wishlistSection .loansIntroHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  #loansSection .openAddLoanBtn, #wishlistSection .openAddLoanBtn{padding:9px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
 
-  #loanAddModal{position:fixed;inset:0;z-index:200;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;background:rgba(15,23,42,0.45);}
-  #loanAddModal.open{display:flex;}
-  #loanAddModal .loanAddCard{width:100%;max-width:560px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.25);}
-  #loanAddModal .loanAddCardHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
-  #loanAddModal .loanAddCardHead h3{margin:0;font-size:15px;}
-  #loanAddModal .loanAddCloseBtn{background:none;border:none;font-size:18px;color:var(--muted);cursor:pointer;line-height:1;padding:2px 6px;border-radius:6px;}
-  #loanAddModal .loanAddCloseBtn:hover{background:var(--bg);color:var(--text);}
+  #loanAddModal, #wishAddModal{position:fixed;inset:0;z-index:200;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;background:rgba(15,23,42,0.45);}
+  #loanAddModal.open, #wishAddModal.open{display:flex;}
+  #loanAddModal .loanAddCard, #wishAddModal .loanAddCard{width:100%;max-width:560px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.25);}
+  #loanAddModal .loanAddCardHead, #wishAddModal .loanAddCardHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  #loanAddModal .loanAddCardHead h3, #wishAddModal .loanAddCardHead h3{margin:0;font-size:15px;}
+  #loanAddModal .loanAddCloseBtn, #wishAddModal .loanAddCloseBtn{background:none;border:none;font-size:18px;color:var(--muted);cursor:pointer;line-height:1;padding:2px 6px;border-radius:6px;}
+  #loanAddModal .loanAddCloseBtn:hover, #wishAddModal .loanAddCloseBtn:hover{background:var(--bg);color:var(--text);}
+
+  /* Wishlist-card-specific bits: price line, optional link/notes rows, and
+     the mark-as-bought / restore actions. Header (name/badge/delete) and the
+     bought-section <details> reuse the loan card classes above. */
+  #wishlistSection .wishPriceLine{font-size:18px;font-weight:700;}
+  #wishlistSection .wishLinkRow a{font-size:12.5px;color:var(--accent);text-decoration:none;}
+  #wishlistSection .wishLinkRow a:hover{text-decoration:underline;}
+  #wishlistSection .wishNotesRow{font-size:12.5px;color:var(--muted);font-style:italic;overflow-wrap:anywhere;}
+  #wishlistSection .wishCardActions{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--border);padding-top:10px;}
+  #wishlistSection .wishBoughtDate{font-size:11.5px;color:var(--muted);}
+  #wishlistSection .wishMarkBoughtBtn, #wishlistSection .wishRestoreBtn{padding:6px 12px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  #wishlistSection #wishBoughtRows .loanCard{opacity:.85;}
+  #wishlistSection .wishEmpty{font-size:13px;color:var(--muted);padding:6px 0;}
 </style>
 <style>
   .converterEmbed{margin-top:18px;padding-top:16px;border-top:2px solid var(--border);}
@@ -472,6 +486,65 @@
   </div>
 </div>
 
+<!-- WISHLIST: a standing shopping wishlist, separate from the monthly budget and the loans tracker -->
+<section id="wishlistSection" style="display:none;">
+  <div class="loansIntro">
+    <div class="loansIntroHead">
+      <h2><span class="dot"></span><span id="wishlistHeading">Wishlist</span></h2>
+      <button type="button" class="openAddLoanBtn" id="openAddWishBtn" onclick="openAddWishModal()">+ <span id="openAddWishBtnLabel">Add item</span></button>
+    </div>
+    <div class="grid">
+      <div class="card"><div class="label" id="wishTotalItemsLabel">Items</div><div class="value" id="wishTotalItems">0</div></div>
+      <div class="card"><div class="label" id="wishTotalValueLabel">Estimated Total</div><div class="value" id="wishTotalValue">SAR 0</div></div>
+      <div class="card expense"><div class="label" id="wishHighPriorityLabel">High Priority Total</div><div class="value" id="wishHighPriorityValue">SAR 0</div></div>
+    </div>
+  </div>
+  <div class="loansGrid" id="wishRows"></div>
+  <details class="loanHistory" id="wishBoughtDetails">
+    <summary><span id="wishBoughtHeading">Bought</span> (<span id="wishBoughtCount">0</span>)</summary>
+    <div id="wishBoughtRows" class="loansGrid"></div>
+  </details>
+</section>
+
+<!-- Add/edit-wishlist-item modal: opened by the "+ Add item" button above, or
+     by a card's edit (pencil) button. Rendered at the top level so its fixed
+     overlay isn't clipped. -->
+<div id="wishAddModal" onclick="if(event.target===this) closeAddWishModal();">
+  <div class="loanAddCard">
+    <div class="loanAddCardHead">
+      <h3 id="addWishHeading">Add an item</h3>
+      <button type="button" class="loanAddCloseBtn" id="wishAddCloseBtn" onclick="closeAddWishModal()">&times;</button>
+    </div>
+    <div class="loanAddGrid">
+      <div class="loanStat">
+        <span class="fLabel" id="newWishNameLabel">Item name</span>
+        <input id="newWishName" placeholder="e.g. Noise-cancelling headphones">
+      </div>
+      <div class="loanStat">
+        <span class="fLabel" id="newWishPriceLabel">Price</span>
+        <input id="newWishPrice" type="number" min="0" step="0.01" placeholder="0">
+      </div>
+      <div class="loanStat">
+        <span class="fLabel" id="newWishPriorityLabel">Priority</span>
+        <select id="newWishPriority">
+          <option value="High" id="newWishPriorityHigh">High</option>
+          <option value="Medium" id="newWishPriorityMedium" selected>Medium</option>
+          <option value="Low" id="newWishPriorityLow">Low</option>
+        </select>
+      </div>
+      <div class="loanStat">
+        <span class="fLabel" id="newWishLinkLabel">Link (optional)</span>
+        <input id="newWishLink" type="url" placeholder="https://...">
+      </div>
+    </div>
+    <div class="loanStat wishNotesStat">
+      <span class="fLabel" id="newWishNotesLabel">Notes (optional)</span>
+      <input id="newWishNotes" placeholder="e.g. wait for a sale">
+    </div>
+    <button id="addWishBtn" type="button" class="loanAddSubmit" onclick="submitWishForm()">Add item</button>
+  </div>
+</div>
+
 <!-- FOOTER -->
 <section id="footer">
 <style>
@@ -507,6 +580,7 @@
   var state = null;
   var currentMonthIndex = 0;
   var viewingLoans = false; // true while the Loans tab (after Sep 2027) is open
+  var viewingWishlist = false; // true while the Wishlist tab is open
 
   var DEFAULT_LOANS = ["Tamara Loan", "Tabby Loan", "Dina Loan", "Other Loans"];
   function defaultLoans(){
@@ -617,8 +691,37 @@
       deleteLoanTitle: "Delete loan",
       renameLoanDupe: "A loan with that name already exists.",
       deleteLoanConfirmShort: "Delete this loan?",
-      confirmYes: "Delete",
-      cancelBtn: "Cancel"
+      deleteLoanYes: "Delete",
+      cancelBtn: "Cancel",
+      wishlistTabLabel: "Wishlist",
+      wishlistHeading: "Wishlist",
+      openAddWishBtnLabel: "Add item",
+      addWishHeading: "Add an item",
+      editWishHeading: "Edit item",
+      newWishNameLabel: "Item name",
+      newWishPriceLabel: "Price",
+      newWishPriorityLabel: "Priority",
+      newWishPriorityHigh: "High",
+      newWishPriorityMedium: "Medium",
+      newWishPriorityLow: "Low",
+      newWishLinkLabel: "Link (optional)",
+      newWishNotesLabel: "Notes (optional)",
+      addWishSubmit: "Add item",
+      saveWishSubmit: "Save changes",
+      wishTotalItemsLabel: "Items",
+      wishTotalValueLabel: "Estimated Total",
+      wishHighPriorityLabel: "High Priority Total",
+      wishBoughtHeading: "Bought",
+      wishEmptyLabel: "Nothing here yet — add your first item.",
+      wishBoughtEmptyLabel: "No bought items yet.",
+      wishMarkBoughtLabel: "Mark as bought",
+      wishRestoreLabel: "Move back",
+      wishBoughtOnLabel: "Bought ",
+      editWishTitle: "Edit item",
+      deleteWishTitle: "Delete item",
+      deleteWishConfirmShort: "Delete this item?",
+      deleteWishYes: "Delete",
+      wishNameRequired: "Give the item a name first."
     },
     ar: {
       pageTitle: "متتبع الميزانية الشخصية 2027",
@@ -705,8 +808,37 @@
       deleteLoanTitle: "حذف القرض",
       renameLoanDupe: "يوجد بالفعل قرض بهذا الاسم.",
       deleteLoanConfirmShort: "هل تريد حذف هذا القرض؟",
-      confirmYes: "حذف",
-      cancelBtn: "إلغاء"
+      deleteLoanYes: "حذف",
+      cancelBtn: "إلغاء",
+      wishlistTabLabel: "قائمة الأمنيات",
+      wishlistHeading: "قائمة الأمنيات",
+      openAddWishBtnLabel: "إضافة عنصر",
+      addWishHeading: "إضافة عنصر",
+      editWishHeading: "تعديل العنصر",
+      newWishNameLabel: "اسم العنصر",
+      newWishPriceLabel: "السعر",
+      newWishPriorityLabel: "الأولوية",
+      newWishPriorityHigh: "عالية",
+      newWishPriorityMedium: "متوسطة",
+      newWishPriorityLow: "منخفضة",
+      newWishLinkLabel: "الرابط (اختياري)",
+      newWishNotesLabel: "ملاحظات (اختياري)",
+      addWishSubmit: "إضافة عنصر",
+      saveWishSubmit: "حفظ التغييرات",
+      wishTotalItemsLabel: "العناصر",
+      wishTotalValueLabel: "الإجمالي التقديري",
+      wishHighPriorityLabel: "إجمالي الأولوية العالية",
+      wishBoughtHeading: "تم شراؤه",
+      wishEmptyLabel: "لا يوجد شيء هنا بعد — أضف أول عنصر.",
+      wishBoughtEmptyLabel: "لا توجد عناصر تم شراؤها بعد.",
+      wishMarkBoughtLabel: "تحديد كمُشترى",
+      wishRestoreLabel: "إرجاع",
+      wishBoughtOnLabel: "تم الشراء ",
+      editWishTitle: "تعديل العنصر",
+      deleteWishTitle: "حذف العنصر",
+      deleteWishConfirmShort: "هل تريد حذف هذا العنصر؟",
+      deleteWishYes: "حذف",
+      wishNameRequired: "أدخل اسم العنصر أولاً."
     }
   };
 
@@ -767,6 +899,23 @@
     setText("addLoanBtn", "addLoanSubmit");
     var newLoanEl = document.getElementById("newLoanName");
     if(newLoanEl) newLoanEl.placeholder = t("addLoanPlaceholder");
+    setText("wishlistHeading", "wishlistHeading");
+    setText("wishTotalItemsLabel", "wishTotalItemsLabel");
+    setText("wishTotalValueLabel", "wishTotalValueLabel");
+    setText("wishHighPriorityLabel", "wishHighPriorityLabel");
+    setText("wishBoughtHeading", "wishBoughtHeading");
+    setText("openAddWishBtnLabel", "openAddWishBtnLabel");
+    setText("newWishNameLabel", "newWishNameLabel");
+    setText("newWishPriceLabel", "newWishPriceLabel");
+    setText("newWishPriorityLabel", "newWishPriorityLabel");
+    setText("newWishPriorityHigh", "newWishPriorityHigh");
+    setText("newWishPriorityMedium", "newWishPriorityMedium");
+    setText("newWishPriorityLow", "newWishPriorityLow");
+    setText("newWishLinkLabel", "newWishLinkLabel");
+    setText("newWishNotesLabel", "newWishNotesLabel");
+    // Re-apply whichever heading/button the modal is currently showing
+    // (add vs. edit) so a language switch mid-edit doesn't revert it.
+    setWishModalLabels(wishEditingName ? "editWishHeading" : "addWishHeading", wishEditingName ? "saveWishSubmit" : "addWishSubmit");
     var footerEl = document.getElementById("footerText");
     if(footerEl) footerEl.innerHTML = t("footerHtml");
     setText("converterHeading", "converterHeading");
@@ -802,6 +951,15 @@
   var loanRowMap = {};  // loan name -> 1-based sheet row
   var loanTotalRow = null;
 
+  // Wishlist tab: its own sheet ("Wishlist 2027"), columns A Item / B Price /
+  // C Priority / D Link / E Notes / F Status / G Date Added / H Date Bought.
+  // No trailing TOTAL row (unlike Loans) — new items are simply appended
+  // after the last used row.
+  var WISHLIST_SHEET_TITLE = "Wishlist 2027";
+  var WISHLIST_SHEET_GID = 2130740504;
+  var WISHLIST_RANGE_ALL = "'" + WISHLIST_SHEET_TITLE + "'!A1:H300";
+  var wishRowMap = {}; // item name -> 1-based sheet row
+
   // OAuth 2.0 Web Client ID from Google Cloud Console (APIs & Services >
   // Credentials). Its authorized JavaScript origin must match this page's
   // origin exactly (e.g. https://sherifsalah1809-svg.github.io).
@@ -836,13 +994,14 @@
   function defaultState(){
     var months = {};
     MONTHS.forEach(function(m){ months[m] = defaultMonthData(); });
-    return { months: months, loans: defaultLoans() };
+    return { months: months, loans: defaultLoans(), wishlist: [] };
   }
 
   function normalize(parsed){
     if(parsed && parsed.months){
       MONTHS.forEach(function(m){ if(!parsed.months[m]) parsed.months[m] = defaultMonthData(); });
       if(!parsed.loans || !parsed.loans.length) parsed.loans = defaultLoans();
+      if(!parsed.wishlist) parsed.wishlist = [];
       // One-time migration: an earlier version of this app kept a freeform
       // "payments" log (date + amount, no paid/unpaid state) per loan. The
       // schedule-with-dates-and-a-paid-toggle model replaced it; every entry
@@ -939,7 +1098,7 @@
   function applyParsed(parsed){
     sheetRowMap = parsed.rowMap;
     sheetMarkers = parsed.markers;
-    state = { months: parsed.months, loans: (state && state.loans) || defaultLoans() };
+    state = { months: parsed.months, loans: (state && state.loans) || defaultLoans(), wishlist: (state && state.wishlist) || [] };
     if(parsed.fx){
       if(typeof parsed.fx.usdPerSar === "number") FX_USD_PER_SAR = parsed.fx.usdPerSar;
       if(typeof parsed.fx.egpPerSar === "number") FX_EGP_PER_SAR = parsed.fx.egpPerSar;
@@ -1014,8 +1173,71 @@
     }).catch(function(){ /* keep whatever is on screen; the next poll will retry */ });
   }
 
+  // --- Wishlist tab: its own sheet tab ("Wishlist 2027"). Unlike Loans, every
+  // field lives in the sheet (no local-only installment schedule), so parsing
+  // is a straight row-to-object mapping with no history to carry over.
+  function parseWishlistGrid(values){
+    var items = [];
+    var rowMap = {};
+    (values || []).forEach(function(r, i){
+      if(i === 0) return; // header row
+      var rowNum = i + 1;
+      var name = (r && r[0] != null) ? String(r[0]).trim() : "";
+      if(!name) return;
+      rowMap[name] = rowNum;
+      var num = function(raw){ return parseFloat(String(raw == null ? "0" : raw).replace(/,/g, "")) || 0; };
+      var str = function(raw){ return raw == null ? "" : String(raw); };
+      items.push({
+        name: name,
+        price: num(r[1]),
+        priority: str(r[2]) || "Medium",
+        link: str(r[3]),
+        notes: str(r[4]),
+        status: str(r[5]) || "Wanted",
+        dateAdded: str(r[6]),
+        dateBought: str(r[7])
+      });
+    });
+    return { items: items, rowMap: rowMap };
+  }
+
+  function applyWishlistParsed(parsed){
+    wishRowMap = parsed.rowMap;
+    if(!state) state = defaultState();
+    state.wishlist = parsed.items;
+    saveLocal();
+  }
+
+  function refetchWishlistSheet(){
+    if(!sheetsApi) return Promise.resolve();
+    return sheetsApi.get_values({ spreadsheetId: SPREADSHEET_ID, range: WISHLIST_RANGE_ALL }).then(function(payload){
+      applyWishlistParsed(parseWishlistGrid(payload && payload.values));
+      renderWishlist();
+    }).catch(function(){ /* keep whatever is on screen; the next poll will retry */ });
+  }
+
+  // The next free row to append a new item at: one past whichever row is
+  // currently the highest in use (there's no trailing TOTAL row to insert
+  // above, unlike Loans, so a plain append is enough).
+  function nextWishlistRow(){
+    var maxRow = 1; // header row
+    Object.keys(wishRowMap).forEach(function(k){ if(wishRowMap[k] > maxRow) maxRow = wishRowMap[k]; });
+    return maxRow + 1;
+  }
+
+  // Writes one wishlist item's entire row (used for both a brand-new item and
+  // an edit of an existing one — simpler than per-field writes since any
+  // field, including the name, can change at once from the edit modal).
+  function writeWishlistRow(row, item){
+    return sheetsApi.update_values({
+      spreadsheetId: SPREADSHEET_ID,
+      range: "'" + WISHLIST_SHEET_TITLE + "'!A" + row + ":H" + row,
+      values: [[item.name, item.price, item.priority, item.link, item.notes, item.status, item.dateAdded, item.dateBought]]
+    });
+  }
+
   function refetchAll(){
-    return Promise.all([refetchSheet(), refetchLoansSheet()]);
+    return Promise.all([refetchSheet(), refetchLoansSheet(), refetchWishlistSheet()]);
   }
 
   // Writes one loan's field straight to its sheet cell. Balance (column E) is never
@@ -1621,26 +1843,35 @@
     row.innerHTML = "";
     MONTHS.forEach(function(m, i){
       var b = document.createElement("button");
-      b.className = "tab" + ((!viewingLoans && i === currentMonthIndex) ? " active" : "");
+      b.className = "tab" + ((!viewingLoans && !viewingWishlist && i === currentMonthIndex) ? " active" : "");
       b.textContent = monthLabel(m);
-      b.onclick = function(){ viewingLoans = false; currentMonthIndex = i; renderAll(); };
+      b.onclick = function(){ viewingLoans = false; viewingWishlist = false; currentMonthIndex = i; renderAll(); };
       row.appendChild(b);
     });
     var loansBtn = document.createElement("button");
     loansBtn.className = "tab" + (viewingLoans ? " active" : "");
     loansBtn.textContent = t("loansTabLabel");
-    loansBtn.onclick = function(){ viewingLoans = true; renderAll(); };
+    loansBtn.onclick = function(){ viewingLoans = true; viewingWishlist = false; renderAll(); };
     row.appendChild(loansBtn);
+    var wishBtn = document.createElement("button");
+    wishBtn.className = "tab" + (viewingWishlist ? " active" : "");
+    wishBtn.textContent = t("wishlistTabLabel");
+    wishBtn.onclick = function(){ viewingWishlist = true; viewingLoans = false; renderAll(); };
+    row.appendChild(wishBtn);
   }
 
-  // Shows the month view (summary + income/expense entry) or the Loans view, never both.
+  // Shows the month view (summary + income/expense entry), the Loans view, or
+  // the Wishlist view — exactly one of the three at a time.
   function updateViewVisibility(){
     var summaryEl = document.getElementById("summary");
     var entryEl = document.getElementById("entry");
     var loansEl = document.getElementById("loansSection");
-    if(summaryEl) summaryEl.style.display = viewingLoans ? "none" : "";
-    if(entryEl) entryEl.style.display = viewingLoans ? "none" : "";
+    var wishEl = document.getElementById("wishlistSection");
+    var monthView = !viewingLoans && !viewingWishlist;
+    if(summaryEl) summaryEl.style.display = monthView ? "" : "none";
+    if(entryEl) entryEl.style.display = monthView ? "" : "none";
     if(loansEl) loansEl.style.display = viewingLoans ? "" : "none";
+    if(wishEl) wishEl.style.display = viewingWishlist ? "" : "none";
   }
 
   // Session-only UI state: which loans' installment-schedule panels are
@@ -1653,6 +1884,12 @@
   var loanRenaming = {};
   var loanDeleteConfirming = {};
   var todayIso = new Date().toISOString().slice(0, 10);
+
+  // Wishlist session-only UI state: which item (by name) has a pending
+  // delete confirmation, and which item (if any) the Add/Edit modal is
+  // currently editing — null means the modal is in "add new" mode.
+  var wishDeleteConfirming = {};
+  var wishEditingName = null;
 
   function renderLoans(){
     var container = document.getElementById("loansRows");
@@ -1739,7 +1976,7 @@
         var confirmYes = document.createElement("button");
         confirmYes.type = "button";
         confirmYes.className = "loanDeleteYesBtn";
-        confirmYes.textContent = t("confirmYes");
+        confirmYes.textContent = t("deleteLoanYes");
         confirmYes.onclick = function(){ delete loanDeleteConfirming[loan.name]; deleteLoan(loan); };
         headRight.appendChild(confirmYes);
         var confirmNo = document.createElement("button");
@@ -1995,6 +2232,326 @@
     if(bEl) bEl.textContent = fmt(totalBalance);
   }
 
+  // --- Wishlist tab -------------------------------------------------------
+
+  var PRIORITY_BADGE_CLASS = { High: "warn", Medium: "active", Low: "ok" };
+  function priorityLabel(p){
+    if(p === "High") return t("newWishPriorityHigh");
+    if(p === "Low") return t("newWishPriorityLow");
+    return t("newWishPriorityMedium");
+  }
+
+  // One wishlist card — shared by the active list and the collapsed Bought
+  // section. `bought` just toggles which footer action/date shows.
+  function buildWishCard(item, bought){
+    var card = document.createElement("div");
+    card.className = "loanCard";
+
+    var head = document.createElement("div");
+    head.className = "loanCardHead";
+
+    var nameGroup = document.createElement("div");
+    nameGroup.className = "loanCardNameGroup";
+    var nameEl = document.createElement("span");
+    nameEl.className = "loanCardName";
+    nameEl.textContent = item.name;
+    nameGroup.appendChild(nameEl);
+    var editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "loanIconBtn loanRenameBtn";
+    editBtn.title = t("editWishTitle");
+    editBtn.textContent = "✎"; // pencil
+    editBtn.onclick = function(){ startEditWish(item); };
+    nameGroup.appendChild(editBtn);
+    head.appendChild(nameGroup);
+
+    var headRight = document.createElement("div");
+    headRight.className = "loanCardHeadRight";
+
+    if(wishDeleteConfirming[item.name]){
+      var confirmText = document.createElement("span");
+      confirmText.className = "loanDeleteConfirmText";
+      confirmText.textContent = t("deleteWishConfirmShort");
+      headRight.appendChild(confirmText);
+      var confirmYes = document.createElement("button");
+      confirmYes.type = "button";
+      confirmYes.className = "loanDeleteYesBtn";
+      confirmYes.textContent = t("deleteWishYes");
+      confirmYes.onclick = function(){ delete wishDeleteConfirming[item.name]; deleteWishItem(item); };
+      headRight.appendChild(confirmYes);
+      var confirmNo = document.createElement("button");
+      confirmNo.type = "button";
+      confirmNo.className = "loanIconBtn";
+      confirmNo.title = t("cancelBtn");
+      confirmNo.textContent = "×";
+      confirmNo.onclick = function(){ delete wishDeleteConfirming[item.name]; renderWishlist(); };
+      headRight.appendChild(confirmNo);
+    } else {
+      var badge = document.createElement("span");
+      badge.className = "loanBadge " + (PRIORITY_BADGE_CLASS[item.priority] || "active");
+      badge.textContent = priorityLabel(item.priority);
+      headRight.appendChild(badge);
+      var deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "loanIconBtn loanDeleteBtn";
+      deleteBtn.title = t("deleteWishTitle");
+      deleteBtn.textContent = "×";
+      deleteBtn.onclick = function(){ wishDeleteConfirming[item.name] = true; renderWishlist(); };
+      headRight.appendChild(deleteBtn);
+    }
+    head.appendChild(headRight);
+    card.appendChild(head);
+
+    var price = document.createElement("div");
+    price.className = "wishPriceLine";
+    price.textContent = fmt(item.price || 0);
+    card.appendChild(price);
+
+    if(item.link){
+      var linkRow = document.createElement("div");
+      linkRow.className = "wishLinkRow";
+      var a = document.createElement("a");
+      a.href = item.link;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "🔗 " + item.link;
+      linkRow.appendChild(a);
+      card.appendChild(linkRow);
+    }
+
+    if(item.notes){
+      var notesRow = document.createElement("div");
+      notesRow.className = "wishNotesRow";
+      notesRow.textContent = item.notes;
+      card.appendChild(notesRow);
+    }
+
+    var actions = document.createElement("div");
+    actions.className = "wishCardActions";
+    if(bought){
+      var boughtDate = document.createElement("span");
+      boughtDate.className = "wishBoughtDate";
+      boughtDate.textContent = t("wishBoughtOnLabel") + (item.dateBought || "");
+      actions.appendChild(boughtDate);
+      var restoreBtn = document.createElement("button");
+      restoreBtn.type = "button";
+      restoreBtn.className = "wishRestoreBtn";
+      restoreBtn.textContent = t("wishRestoreLabel");
+      restoreBtn.onclick = function(){ setWishBought(item, false); };
+      actions.appendChild(restoreBtn);
+    } else {
+      var spacer = document.createElement("span");
+      actions.appendChild(spacer);
+      var boughtBtn = document.createElement("button");
+      boughtBtn.type = "button";
+      boughtBtn.className = "wishMarkBoughtBtn";
+      boughtBtn.textContent = t("wishMarkBoughtLabel");
+      boughtBtn.onclick = function(){ setWishBought(item, true); };
+      actions.appendChild(boughtBtn);
+    }
+    card.appendChild(actions);
+
+    return card;
+  }
+
+  function renderWishlist(){
+    var activeContainer = document.getElementById("wishRows");
+    var boughtContainer = document.getElementById("wishBoughtRows");
+    var boughtCountEl = document.getElementById("wishBoughtCount");
+    if(!activeContainer || !state) return;
+
+    var items = state.wishlist || [];
+    var priorityRank = { High: 0, Medium: 1, Low: 2 };
+    var active = items.filter(function(i){ return i.status !== "Bought"; })
+      .sort(function(a, b){
+        var ra = priorityRank.hasOwnProperty(a.priority) ? priorityRank[a.priority] : 1;
+        var rb = priorityRank.hasOwnProperty(b.priority) ? priorityRank[b.priority] : 1;
+        return ra !== rb ? ra - rb : a.name.localeCompare(b.name);
+      });
+    var bought = items.filter(function(i){ return i.status === "Bought"; });
+
+    activeContainer.innerHTML = "";
+    if(!active.length){
+      var empty = document.createElement("div");
+      empty.className = "wishEmpty";
+      empty.textContent = t("wishEmptyLabel");
+      activeContainer.appendChild(empty);
+    } else {
+      active.forEach(function(item){ activeContainer.appendChild(buildWishCard(item, false)); });
+    }
+
+    if(boughtContainer){
+      boughtContainer.innerHTML = "";
+      if(!bought.length){
+        var boughtEmpty = document.createElement("div");
+        boughtEmpty.className = "wishEmpty";
+        boughtEmpty.textContent = t("wishBoughtEmptyLabel");
+        boughtContainer.appendChild(boughtEmpty);
+      } else {
+        bought.forEach(function(item){ boughtContainer.appendChild(buildWishCard(item, true)); });
+      }
+    }
+    if(boughtCountEl) boughtCountEl.textContent = String(bought.length);
+
+    var totalItemsEl = document.getElementById("wishTotalItems");
+    var totalValueEl = document.getElementById("wishTotalValue");
+    var highValueEl = document.getElementById("wishHighPriorityValue");
+    var totalValue = active.reduce(function(sum, i){ return sum + (parseFloat(i.price) || 0); }, 0);
+    var highValue = active.filter(function(i){ return i.priority === "High"; })
+      .reduce(function(sum, i){ return sum + (parseFloat(i.price) || 0); }, 0);
+    if(totalItemsEl) totalItemsEl.textContent = String(active.length);
+    if(totalValueEl) totalValueEl.textContent = fmt(totalValue);
+    if(highValueEl) highValueEl.textContent = fmt(highValue);
+  }
+
+  // Opens the Add/Edit modal in "add new" mode: blank fields, today as an
+  // implicit date-added, heading/button read "Add".
+  window.openAddWishModal = function(){
+    wishEditingName = null;
+    var modal = document.getElementById("wishAddModal");
+    if(!modal) return;
+    document.getElementById("newWishName").value = "";
+    document.getElementById("newWishPrice").value = "";
+    document.getElementById("newWishPriority").value = "Medium";
+    document.getElementById("newWishLink").value = "";
+    document.getElementById("newWishNotes").value = "";
+    setWishModalLabels("addWishHeading", "addWishSubmit");
+    modal.classList.add("open");
+    setTimeout(function(){ document.getElementById("newWishName").focus(); }, 0);
+  };
+
+  // Sets the Add/Edit modal's heading and submit-button text (local
+  // counterpart to applyLangUI()'s own setText, which is private to it).
+  function setWishModalLabels(headingKey, btnKey){
+    var headingEl = document.getElementById("addWishHeading");
+    var btnEl = document.getElementById("addWishBtn");
+    if(headingEl) headingEl.textContent = t(headingKey);
+    if(btnEl) btnEl.textContent = t(btnKey);
+  }
+
+  // Opens the same modal pre-filled with one item's data, in "edit" mode —
+  // saving writes back to that item's existing row instead of creating a new one.
+  function startEditWish(item){
+    wishEditingName = item.name;
+    var modal = document.getElementById("wishAddModal");
+    if(!modal) return;
+    document.getElementById("newWishName").value = item.name;
+    document.getElementById("newWishPrice").value = item.price || "";
+    document.getElementById("newWishPriority").value = item.priority || "Medium";
+    document.getElementById("newWishLink").value = item.link || "";
+    document.getElementById("newWishNotes").value = item.notes || "";
+    setWishModalLabels("editWishHeading", "saveWishSubmit");
+    modal.classList.add("open");
+    setTimeout(function(){ document.getElementById("newWishName").focus(); }, 0);
+  }
+
+  window.closeAddWishModal = function(){
+    wishEditingName = null;
+    var modal = document.getElementById("wishAddModal");
+    if(modal) modal.classList.remove("open");
+  };
+
+  // Single submit handler for both "add new" and "edit" — wishEditingName
+  // (set by startEditWish) decides which.
+  window.submitWishForm = function(){
+    var nameEl = document.getElementById("newWishName");
+    var priceEl = document.getElementById("newWishPrice");
+    var priorityEl = document.getElementById("newWishPriority");
+    var linkEl = document.getElementById("newWishLink");
+    var notesEl = document.getElementById("newWishNotes");
+
+    var name = (nameEl.value || "").trim();
+    if(!name){ nameEl.focus(); return; }
+    var price = parseFloat(priceEl.value) || 0;
+    var priority = priorityEl.value || "Medium";
+    var link = (linkEl.value || "").trim();
+    var notes = (notesEl.value || "").trim();
+
+    if(wishEditingName){
+      var existing = (state.wishlist || []).filter(function(i){ return i.name === wishEditingName; })[0];
+      if(!existing) return;
+      var oldName = existing.name;
+      existing.name = name;
+      existing.price = price;
+      existing.priority = priority;
+      existing.link = link;
+      existing.notes = notes;
+      closeAddWishModal();
+      saveLocal();
+      renderWishlist();
+      if(usingSheets && sheetsApi){
+        var row = wishRowMap[oldName];
+        if(row){
+          if(oldName !== name){ delete wishRowMap[oldName]; wishRowMap[name] = row; }
+          setSyncBadge("saving");
+          writeWishlistRow(row, existing).then(function(){ setSyncBadge("synced"); })
+            .catch(function(){ setSyncBadge("error"); });
+        }
+      }
+      return;
+    }
+
+    if((state.wishlist || []).some(function(i){ return i.name === name; })) return; // duplicate name, ignore
+    var newItem = {
+      name: name, price: price, priority: priority, link: link, notes: notes,
+      status: "Wanted", dateAdded: todayIso, dateBought: ""
+    };
+    state.wishlist = state.wishlist || [];
+    state.wishlist.push(newItem);
+    closeAddWishModal();
+    saveLocal();
+    renderWishlist();
+
+    if(usingSheets && sheetsApi){
+      var newRow = nextWishlistRow();
+      wishRowMap[name] = newRow;
+      setSyncBadge("saving");
+      writeWishlistRow(newRow, newItem).then(function(){ setSyncBadge("synced"); })
+        .catch(function(){ setSyncBadge("error"); });
+    }
+  };
+
+  // Marks an item bought/not-bought: flips its status (and bought date),
+  // writes the whole row back, no modal needed.
+  function setWishBought(item, bought){
+    item.status = bought ? "Bought" : "Wanted";
+    item.dateBought = bought ? todayIso : "";
+    saveLocal();
+    renderWishlist();
+    if(usingSheets && sheetsApi){
+      var row = wishRowMap[item.name];
+      if(row){
+        setSyncBadge("saving");
+        writeWishlistRow(row, item).then(function(){ setSyncBadge("synced"); })
+          .catch(function(){ setSyncBadge("error"); });
+      }
+    }
+  }
+
+  // Deletes a wishlist item entirely: removes it locally and, when
+  // connected, deletes its row from the sheet, then refetches so every other
+  // item's row mapping is rebuilt correctly (deleting a row shifts every
+  // row below it up by one). Only called after the inline confirm above —
+  // no window.confirm, which the artifact viewer's sandboxed iframe blocks.
+  function deleteWishItem(item){
+    var row = wishRowMap[item.name];
+    state.wishlist = (state.wishlist || []).filter(function(i){ return i !== item; });
+    delete wishRowMap[item.name];
+    saveLocal();
+    renderWishlist();
+
+    if(usingSheets && sheetsApi && row){
+      setSyncBadge("saving");
+      sheetsApi.delete_dimension({
+        spreadsheetId: SPREADSHEET_ID, sheetId: WISHLIST_SHEET_GID, dimension: "ROWS",
+        startIndex: row - 1, endIndex: row
+      }).then(function(){
+        setSyncBadge("synced");
+        return refetchWishlistSheet();
+      }).catch(function(){ setSyncBadge("error"); });
+    }
+  }
+
   function renderRows(type){
     var containerId = type === "income" ? "incomeRows" : "expenseRows";
     var container = document.getElementById(containerId);
@@ -2123,6 +2680,8 @@
     updateViewVisibility();
     if(viewingLoans){
       renderLoans();
+    } else if(viewingWishlist){
+      renderWishlist();
     } else {
       renderRows("income");
       renderRows("expense");
@@ -2396,6 +2955,8 @@
     if(e.key === "Escape"){
       var modal = document.getElementById("loanAddModal");
       if(modal && modal.classList.contains("open")) closeAddLoanModal();
+      var wishModal = document.getElementById("wishAddModal");
+      if(wishModal && wishModal.classList.contains("open")) closeAddWishModal();
     }
   });
   $("menuSecurityBtn").onclick = function(e){ e.stopPropagation(); openSecurityPanel(); };
