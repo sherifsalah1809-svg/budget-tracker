@@ -926,14 +926,21 @@
   // Per loan, per month: when a loan's name matches an existing monthly expense
   // category exactly (as "Tamara Loan" and "Tabby Loan" already do, since those
   // categories were tracked as regular monthly expenses before the Loans tab
-  // existed), make sure every month's non-zero amount has a matching entry in
-  // that loan's payments log, so the history already in the budget doesn't have
-  // to be retyped by hand. Keyed on date rather than a "ran once" flag, so it's
-  // safe to call on every poll: a month that's already logged is left alone,
-  // and nothing is ever added twice.
+  // existed), make sure every ELAPSED month's non-zero amount has a matching
+  // entry in that loan's payments log, so the history already in the budget
+  // doesn't have to be retyped by hand. The monthly budget is filled in ahead
+  // of time for the whole installment schedule (future months included), but
+  // "Paid" has to mean money actually sent — so a month only counts once it
+  // has started; a future month's budgeted installment is left for the month
+  // it's actually due, and picks itself up automatically once that day comes.
+  // Keyed on date rather than a "ran once" flag, so it's safe to call on every
+  // poll: a month that's already logged is left alone, nothing is ever added
+  // twice, and importing only up to "now" is re-checked every time too.
   function autoImportKnownLoanInstallments(){
     if(!state || !state.loans || !state.months) return;
     var changed = false;
+    var now = new Date();
+    var cutoff = now.getFullYear() * 12 + now.getMonth(); // months-since-epoch, for a simple <= compare
     state.loans.forEach(function(loan){
       var before = loan.payments || [];
       var deduped = dedupePayments(before);
@@ -944,7 +951,9 @@
         var md = state.months[m];
         var val = md && md.expense ? (parseFloat(md.expense[loan.name]) || 0) : 0;
         var iso = monthKeyToDateISO(m);
-        if(val > 0 && !datesPresent[iso]){
+        var isoParts = iso.split("-");
+        var monthIndex = parseInt(isoParts[0], 10) * 12 + (parseInt(isoParts[1], 10) - 1);
+        if(val > 0 && monthIndex <= cutoff && !datesPresent[iso]){
           deduped.push({ date: iso, amount: val });
           datesPresent[iso] = true;
           found = true;
