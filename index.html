@@ -2270,14 +2270,19 @@
 
     var thumb = document.createElement("div");
     thumb.className = "wishThumb";
-    if(item.imageUrl){
+    var favicon = faviconUrlFor(item.link);
+    if(item.imageUrl || favicon){
       var img = document.createElement("img");
-      img.src = item.imageUrl;
+      img.src = item.imageUrl || favicon;
       img.alt = "";
       img.loading = "lazy";
-      // A broken/expired image URL falls back to the placeholder look rather
-      // than showing a broken-image icon.
-      img.onerror = function(){ thumb.classList.add("wishThumbEmpty"); thumb.removeChild(img); };
+      // A broken/expired photo falls back to the store's icon when there is
+      // one, and only then to the plain placeholder look.
+      img.onerror = function(){
+        if(img.src !== favicon && favicon){ img.src = favicon; return; }
+        thumb.classList.add("wishThumbEmpty");
+        thumb.removeChild(img);
+      };
       thumb.appendChild(img);
     } else {
       thumb.classList.add("wishThumbEmpty");
@@ -2559,10 +2564,22 @@
     if(link) refreshWishImage(newItem);
   };
 
+  // The store's own small icon (Amazon, noon, IKEA...), read straight from
+  // its domain — no fetch, no CORS, so it's the fallback that actually shows
+  // up when a real product photo can't be pulled (or on the artifact copy,
+  // where a security policy blocks loading an actual photo at all).
+  function faviconUrlFor(link){
+    if(!link) return "";
+    try{
+      var host = new URL(link).hostname;
+      return "https://www.google.com/s2/favicons?sz=64&domain=" + encodeURIComponent(host);
+    }catch(e){ return ""; }
+  }
+
   // Best-effort: try to pull a preview photo for an item from its product
   // link. Many stores block cross-site scraping, so this silently gives up
-  // (leaving imageUrl empty, which shows the generic placeholder) rather than
-  // surfacing an error — it's a nice-to-have, not something to block on.
+  // (leaving imageUrl empty, which falls back to the store icon above) rather
+  // than surfacing an error — it's a nice-to-have, not something to block on.
   function fetchWishImage(url){
     if(!url) return Promise.resolve("");
     var api = "https://api.microlink.io/?url=" + encodeURIComponent(url) + "&meta=false&palette=false";
