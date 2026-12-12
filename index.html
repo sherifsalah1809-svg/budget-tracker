@@ -303,7 +303,7 @@
   #loansSection .loanProgressMeta{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);}
 
   /* Principal / Payment (editable) + Paid / Balance (read-only) */
-  #loansSection .loanStats{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;}
+  #loansSection .loanStats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px;}
   #loansSection .loanStat{display:flex;flex-direction:column;gap:3px;}
   #loansSection .loanStat .fLabel{font-size:10.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.02em;}
   #loansSection .loanStat input[type=number]{width:100%;padding:7px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13.5px;text-align:right;}
@@ -411,7 +411,6 @@
     <h2><span class="dot"></span><span id="loansHeading">Loans</span></h2>
     <div class="grid">
       <div class="card"><div class="label" id="totalPrincipalLabel">Total Principal</div><div class="value" id="loansTotalPrincipal">SAR 0</div></div>
-      <div class="card"><div class="label" id="totalPaymentLabel">Total Monthly Payment</div><div class="value" id="loansTotalPayment">SAR 0</div></div>
       <div class="card income"><div class="label" id="totalPaidLabel">Total Paid</div><div class="value" id="loansTotalPaid">SAR 0</div></div>
       <div class="card expense"><div class="label" id="totalBalanceLabel">Total Remaining Balance</div><div class="value" id="loansTotalBalance">SAR 0</div></div>
     </div>
@@ -559,11 +558,9 @@
       loansTabLabel: "Loans",
       loansHeading: "Loans",
       principalLabel: "Principal",
-      paymentLabel: "Payment/mo",
       paidLabel: "Paid",
       balanceLabel: "Balance",
       addLoanPlaceholder: "Add loan...",
-      totalPaymentLabel: "Total Monthly Payment",
       totalBalanceLabel: "Total Remaining Balance",
       paymentsLabel: "Payments",
       paymentAmountPlaceholder: "Amount",
@@ -641,11 +638,9 @@
       loansTabLabel: "القروض",
       loansHeading: "القروض",
       principalLabel: "المبلغ الأصلي",
-      paymentLabel: "القسط الشهري",
       paidLabel: "المدفوع",
       balanceLabel: "الرصيد المتبقي",
       addLoanPlaceholder: "أضف قرضًا...",
-      totalPaymentLabel: "إجمالي الأقساط الشهرية",
       totalBalanceLabel: "إجمالي الرصيد المتبقي",
       paymentsLabel: "الدفعات",
       paymentAmountPlaceholder: "المبلغ",
@@ -713,7 +708,6 @@
     if(newExpenseEl) newExpenseEl.placeholder = t("addExpensePlaceholder");
     setText("loansHeading", "loansHeading");
     setText("totalPrincipalLabel", "totalPrincipalLabel");
-    setText("totalPaymentLabel", "totalPaymentLabel");
     setText("totalPaidLabel", "totalPaidLabel");
     setText("totalBalanceLabel", "totalBalanceLabel");
     setText("addLoanHeading", "addLoanHeading");
@@ -1051,8 +1045,7 @@
     var firstPaid = !!(firstPaidEl && firstPaidEl.checked);
 
     var installments = total > 0 ? buildInstallmentSchedule(total, count, firstDate, firstPaid) : [];
-    var payment = installments.length ? installments[0].amount : 0;
-    var newLoan = { name: name, principal: 0, payment: payment, paid: 0, balance: 0, installments: installments };
+    var newLoan = { name: name, principal: 0, payment: 0, paid: 0, balance: 0, installments: installments };
     recomputeLoanTotals(newLoan); // derives principal/paid/balance from the schedule just built
 
     nameEl.value = ""; totalEl.value = ""; countEl.value = "1";
@@ -1606,46 +1599,12 @@
 
       var principalValueEl = null;
 
-      // --- Principal / Paid / Remaining are read-only (derived from the
-      // installment schedule below); only the typical monthly installment is
-      // a manually-edited reference figure. ---
+      // --- Principal / Paid / Remaining: all read-only, all derived straight
+      // from the installment schedule below. Nothing on this card is typed in
+      // directly anymore. ---
       var stats = document.createElement("div");
       stats.className = "loanStats";
 
-      // Payment/mo is the only manually-typed figure left on the card — a
-      // reference amount, independent of the schedule below.
-      function field(key, labelKey, step){
-        var wrap = document.createElement("div");
-        wrap.className = "loanStat";
-        var lab = document.createElement("span");
-        lab.className = "fLabel";
-        lab.textContent = t(labelKey);
-        wrap.appendChild(lab);
-        var input = document.createElement("input");
-        input.type = "number";
-        input.min = "0";
-        input.step = step;
-        input.value = loan[key] === 0 ? "" : loan[key];
-        input.placeholder = "0";
-        input.oninput = function(){
-          var v = parseFloat(input.value);
-          if(isNaN(v) || v < 0) v = 0;
-          loan[key] = v;
-          saveLocal();
-          renderLoanTotals();
-        };
-        input.onchange = function(){
-          var v = parseFloat(input.value);
-          if(isNaN(v) || v < 0) v = 0;
-          loan[key] = v;
-          saveLocal();
-          writeLoanCell(loan.name, key, v);
-        };
-        wrap.appendChild(input);
-        return wrap;
-      }
-
-      // --- Principal / Paid / Remaining (read-only, derived from the installment schedule) ---
       function readOnlyStat(labelKey){
         var wrap = document.createElement("div");
         wrap.className = "loanStat";
@@ -1662,8 +1621,6 @@
       principalValueEl = principalStat.val;
       principalValueEl.textContent = fmt(loan.principal || 0);
       stats.appendChild(principalStat.wrap);
-
-      stats.appendChild(field("payment", "paymentLabel", "0.01"));
 
       var paidStat = readOnlyStat("paidLabel");
       paidValueEl = paidStat.val;
@@ -1769,7 +1726,6 @@
       amountInput.min = "0";
       amountInput.step = "0.01";
       amountInput.placeholder = t("paymentAmountPlaceholder");
-      if(loan.payment) amountInput.value = loan.payment;
       var addPaidLabel = document.createElement("label");
       addPaidLabel.className = "ppAddPaidToggle";
       var addPaidCb = document.createElement("input");
@@ -1805,19 +1761,16 @@
   }
 
   function renderLoanTotals(){
-    var totalPrincipal = 0, totalPayment = 0, totalPaid = 0, totalBalance = 0;
+    var totalPrincipal = 0, totalPaid = 0, totalBalance = 0;
     (state && state.loans || []).forEach(function(loan){
       totalPrincipal += (parseFloat(loan.principal) || 0);
-      totalPayment += (parseFloat(loan.payment) || 0);
       totalPaid += (parseFloat(loan.paid) || 0);
       totalBalance += (parseFloat(loan.balance) || 0);
     });
     var prEl = document.getElementById("loansTotalPrincipal");
-    var pEl = document.getElementById("loansTotalPayment");
     var pdEl = document.getElementById("loansTotalPaid");
     var bEl = document.getElementById("loansTotalBalance");
     if(prEl) prEl.textContent = fmt(totalPrincipal);
-    if(pEl) pEl.textContent = fmt(totalPayment);
     if(pdEl) pdEl.textContent = fmt(totalPaid);
     if(bEl) bEl.textContent = fmt(totalBalance);
   }
