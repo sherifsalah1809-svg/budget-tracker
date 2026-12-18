@@ -242,7 +242,7 @@
   <div class="card income"><div class="label" id="incomeCardLabel">Total Income</div><div class="value" id="sumIncome">SAR 0</div></div>
   <div class="card expense"><div class="label" id="expenseCardLabel">Total Expenses</div><div class="value" id="sumExpense">SAR 0</div></div>
   <div class="card balance"><div class="label" id="balanceCardLabel">Net Balance</div><div class="value" id="sumBalance">SAR 0</div><div style="font-size:11.5px;color:var(--muted);margin-top:3px;" id="sumBalanceAlt">≈ $0 · E£0</div></div>
-  <div class="card"><div class="label" id="rateCardLabel">Savings Rate</div><div class="value" id="sumRate">0%</div></div>
+  <div class="card balance"><div class="label" id="cumBalanceCardLabel">Total Balance to Date</div><div class="value" id="sumCumBalance">SAR 0</div><div style="font-size:11.5px;color:var(--muted);margin-top:3px;" id="sumCumBalanceSub">Dec 2026 – this month</div></div>
 </div>
 </section>
 
@@ -655,7 +655,7 @@
       incomeCardLabel: "Total Income",
       expenseCardLabel: "Total Expenses",
       balanceCardLabel: "Net Balance",
-      rateCardLabel: "Savings Rate",
+      cumBalanceCardLabel: "Total Balance to Date",
       footerHtml: 'Your entries save directly to your <a href="https://docs.google.com/spreadsheets/d/1CGI4VJ9NJdBAG_gYajElZz-iZdr6yYFEaasJ7w8pQ-s/edit" target="_blank" rel="noopener">Personal Budget 2027</a> Google Sheet, with a local backup in this browser. To remove a category, delete its row directly in the sheet, then reopen this app. Use the Reset button to zero out every amount and start over.',
       resetBtn: "Reset all data",
       confirmText: "Erase all months? This can't be undone.",
@@ -772,7 +772,7 @@
       incomeCardLabel: "إجمالي الدخل",
       expenseCardLabel: "إجمالي المصاريف",
       balanceCardLabel: "صافي الرصيد",
-      rateCardLabel: "نسبة الادخار",
+      cumBalanceCardLabel: "إجمالي الرصيد حتى الآن",
       footerHtml: 'تُحفظ إدخالاتك مباشرة في شيت <a href="https://docs.google.com/spreadsheets/d/1CGI4VJ9NJdBAG_gYajElZz-iZdr6yYFEaasJ7w8pQ-s/edit" target="_blank" rel="noopener">Personal Budget 2027</a> في جوجل شيتس، مع نسخة احتياطية محلية في هذا المتصفح. لحذف فئة، احذف صفها مباشرة في الشيت ثم أعد فتح التطبيق. استخدم زر إعادة التعيين لتصفير كل المبالغ والبدء من جديد.',
       resetBtn: "إعادة تعيين كل البيانات",
       confirmText: "هل تريد مسح كل الأشهر؟ لا يمكن التراجع عن هذا.",
@@ -888,7 +888,7 @@
     setText("incomeCardLabel", "incomeCardLabel");
     setText("expenseCardLabel", "expenseCardLabel");
     setText("balanceCardLabel", "balanceCardLabel");
-    setText("rateCardLabel", "rateCardLabel");
+    setText("cumBalanceCardLabel", "cumBalanceCardLabel");
     setText("resetBtn", "resetBtn");
     setText("confirmText", "confirmText");
     setText("confirmYesBtn", "confirmYes");
@@ -1162,16 +1162,41 @@
     var loans = parsed.loans.length ? parsed.loans : defaultLoans();
     loans.forEach(function(loan){
       var prev = prevByName[loan.name];
-      loan.installments = (prev && prev.installments) ? prev.installments : [];
-      // A loan with no local schedule yet, but a non-zero Paid Amount already
-      // sitting in the sheet from before this feature existed, would otherwise
-      // show Paid reset to 0 the first time this browser opens the new model.
-      // Preserve that history as a single lump-sum "paid" installment instead
-      // of losing it; once the user builds out a real schedule for it, this
-      // stays in step automatically (editing/toggling pushes a new Paid total
-      // back to the sheet, so there's nothing left here to re-seed from).
-      if(!loan.installments.length && (parseFloat(loan.paid) || 0) > 0){
-        loan.installments = [{ date: todayIso, amount: parseFloat(loan.paid) || 0, paid: true }];
+      var localInstallments = (prev && prev.installments) ? prev.installments : [];
+      // The card always displays Principal/Paid/Balance recomputed from this
+      // installment list, never the sheet's own columns directly (see
+      // recomputeLoanTotals) — so if the local schedule's total no longer
+      // matches what the sheet now says (because the sheet was edited by
+      // hand, bypassing the app), keep showing the local schedule's stale
+      // total forever. Detect that mismatch here and, when it happens, treat
+      // the sheet as authoritative: rebuild a simple schedule that reproduces
+      // its numbers instead of the old one. This does lose any granular
+      // per-installment dates for that loan, same as the very first time a
+      // loan is seen, but only when the sheet and the local copy disagree —
+      // a loan edited only through the app's own installment UI always keeps
+      // its real schedule, since that UI is what pushed those sheet numbers
+      // in the first place and so the two can never drift apart.
+      var localTotal = 0, localPaid = 0;
+      localInstallments.forEach(function(ins){
+        var amt = parseFloat(ins.amount) || 0;
+        localTotal += amt;
+        if(ins.paid) localPaid += amt;
+      });
+      var sheetPrincipal = parseFloat(loan.principal) || 0;
+      var sheetPaid = parseFloat(loan.paid) || 0;
+      var sheetBalance = parseFloat(loan.balance) || 0;
+      var inSync = localInstallments.length &&
+        Math.abs(localTotal - sheetPrincipal) < 0.01 &&
+        Math.abs(localPaid - sheetPaid) < 0.01;
+      if(inSync){
+        loan.installments = localInstallments;
+      } else if(sheetPaid > 0 || sheetBalance > 0){
+        var seeded = [];
+        if(sheetPaid > 0) seeded.push({ date: todayIso, amount: sheetPaid, paid: true });
+        if(sheetBalance > 0) seeded.push({ date: todayIso, amount: sheetBalance, paid: false });
+        loan.installments = seeded;
+      } else {
+        loan.installments = localInstallments;
       }
     });
     state.loans = loans;
@@ -2766,8 +2791,22 @@
       var sign = t.balance < 0 ? "-" : "";
       altEl.textContent = "≈ " + sign + fmtUSD(Math.abs(t.balance) * FX_USD_PER_SAR) + " · " + sign + fmtEGP(Math.abs(t.balance) * FX_EGP_PER_SAR);
     }
-    var rate = t.income > 0 ? Math.round((t.balance / t.income) * 100) : 0;
-    document.getElementById("sumRate").textContent = rate + "%";
+    // Running total of every month's net balance from the very first month
+    // (Dec 2026) through whichever month tab is currently open — so opening
+    // March shows Dec+Jan+Feb+Mar combined, not just March on its own.
+    var cumBalance = 0;
+    for(var ci = 0; ci <= currentMonthIndex; ci++){
+      cumBalance += totals(MONTHS[ci]).balance;
+    }
+    var cumEl = document.getElementById("sumCumBalance");
+    if(cumEl){
+      cumEl.textContent = (cumBalance < 0 ? "-" : "") + fmt(Math.abs(cumBalance));
+      cumEl.className = "value " + (cumBalance >= 0 ? "pos" : "neg");
+    }
+    var cumSubEl = document.getElementById("sumCumBalanceSub");
+    if(cumSubEl){
+      cumSubEl.textContent = monthLabel(MONTHS[0]) + " – " + monthLabel(currentMonth());
+    }
   }
 
   function renderAll(){
