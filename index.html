@@ -152,6 +152,9 @@
   #landingScreen p.sub{margin:0 0 28px;color:var(--muted);font-size:14px;}
   #landingScreen .launchBtn{padding:14px 28px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(37,99,235,.25);}
   #landingScreen .launchBtn:hover{background:#1d4ed8;}
+  #landingScreen .landSecondaryRow{display:flex;justify-content:center;gap:12px;margin-top:14px;flex-wrap:wrap;}
+  #landingScreen .landSecondaryBtn{padding:12px 22px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:14.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:7px;}
+  #landingScreen .landSecondaryBtn:hover{border-color:var(--accent);color:var(--accent);}
   #landingScreen .dashgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:36px;}
   #landingScreen .dashcard{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px 16px;}
   #landingScreen .dashcard .label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
@@ -166,6 +169,10 @@
 <h1 id="landTitle">Monthly Budget Tracker</h1>
 <p class="sub" id="landSub">Dec 2026–Sep 2027 · Prepared for Sherif Salah</p>
 <button class="launchBtn" id="launchBtn" onclick="goToTracker()">Monthly Budget Tracker</button>
+<div class="landSecondaryRow">
+  <button class="landSecondaryBtn" id="landLoansBtn" onclick="goToTracker('loans')">💳 <span id="landLoansBtnLabel">Loans</span></button>
+  <button class="landSecondaryBtn" id="landWishlistBtn" onclick="goToTracker('wishlist')">🎁 <span id="landWishlistBtnLabel">Wishlist</span></button>
+</div>
 <div class="dashgrid">
   <div class="dashcard"><div class="label" id="landSarLabel">Net Balance (SAR)</div><div class="value" id="landSar">SAR 0</div></div>
   <div class="dashcard"><div class="label" id="landUsdLabel">Net Balance (USD)</div><div class="value" id="landUsd">$0</div></div>
@@ -867,6 +874,8 @@
     setText("landTitle", "landTitle");
     setText("landSub", "landSub");
     setText("launchBtn", "launchBtn");
+    setText("landLoansBtnLabel", "loansTabLabel");
+    setText("landWishlistBtnLabel", "wishlistTabLabel");
     setText("landSarLabel", "landSarLabel");
     setText("landUsdLabel", "landUsdLabel");
     setText("landEgpLabel", "landEgpLabel");
@@ -1864,9 +1873,14 @@
     refetchSheet();
   };
 
-  window.goToTracker = function(){
+  window.goToTracker = function(view){
     document.getElementById("landingScreen").style.display = "none";
     document.getElementById("appScreen").style.display = "";
+    if(view === "loans"){
+      viewingLoans = true; viewingWishlist = false; renderAll();
+    } else if(view === "wishlist"){
+      viewingWishlist = true; viewingLoans = false; renderAll();
+    }
   };
   window.goHome = function(){
     document.getElementById("appScreen").style.display = "none";
