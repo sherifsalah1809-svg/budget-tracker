@@ -2946,16 +2946,30 @@
   // from — never sent anywhere except the backend above, which forwards it
   // to the model as context alongside the question. Deliberately leaves out
   // installment-level dates (keeps the payload small); the per-month and
-  // per-loan totals already cover what people actually ask.
+  // per-loan totals already cover what people actually ask. Per-category
+  // income/expense lines (rent, groceries, etc.) are included too, but only
+  // the non-zero ones per month, so a category with nothing booked in a
+  // given month doesn't bloat the payload.
   function buildChatContext(){
     var ctx = { asOf: todayIso, months: [], loans: [], wishlist: [] };
     var cum = 0;
     MONTHS.forEach(function(m){
       var tt = totals(m);
       cum += tt.balance;
+      var monthData = state.months[m] || { income: {}, expense: {} };
+      var incomeByCategory = {}, expenseByCategory = {};
+      Object.keys(monthData.income || {}).forEach(function(k){
+        var v = parseFloat(monthData.income[k]) || 0;
+        if(v !== 0) incomeByCategory[k] = v;
+      });
+      Object.keys(monthData.expense || {}).forEach(function(k){
+        var v = parseFloat(monthData.expense[k]) || 0;
+        if(v !== 0) expenseByCategory[k] = v;
+      });
       ctx.months.push({
         month: m, income: tt.income, expense: tt.expense,
-        balance: tt.balance, cumulativeBalanceToDate: Math.round(cum * 100) / 100
+        balance: tt.balance, cumulativeBalanceToDate: Math.round(cum * 100) / 100,
+        incomeByCategory: incomeByCategory, expenseByCategory: expenseByCategory
       });
     });
     (state.loans || []).forEach(function(l){
